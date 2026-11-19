@@ -201,7 +201,7 @@
           <button class="btn btn-secondary btn-sm" onclick="switchMainTab('tab-faq', null)" title="Consulta le FAQ e la documentazione tecnica">
             📚 FAQ
           </button>
-          <a href="contatti.html" class="btn btn-secondary btn-sm" style="text-decoration: none; display: inline-flex; align-items: center; gap: 4px;" title="Invia richieste, segnalazioni o suggerimenti per la piattaforma">
+          <a href="/contatti" class="btn btn-secondary btn-sm" style="text-decoration: none; display: inline-flex; align-items: center; gap: 4px;" title="Invia richieste, segnalazioni o suggerimenti per la piattaforma">
             📩 Contatti
           </a>
 
@@ -4798,7 +4798,7 @@ min Z = ∑_{t=1}^{|T|} ∑_{k=1}^K [ c_f^k · y_k^t + ∑_{e ∈ R} c_e^s · x_
           <button type="button" class="btn btn-secondary btn-sm" onclick="scrollToPartnerSection()" style="font-size: 12px; display: none;">
             🤝 Partner &amp; Affiliazioni
           </button>
-          <a href="contatti.html" class="btn btn-secondary btn-sm" style="font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+          <a href="/contatti" class="btn btn-secondary btn-sm" style="font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
             📩 Contatti &amp; Suggerimenti
           </a>
         </div>
@@ -4806,19 +4806,26 @@ min Z = ∑_{t=1}^{|T|} ∑_{k=1}^K [ c_f^k · y_k^t + ∑_{e ∈ R} c_e^s · x_
       <div>
         <h4 style="font-size: 13.5px; color: var(--text-main); margin-bottom: 10px;">Accesso Rapido Piattaforma</h4>
         <ul style="list-style: none; font-size: 12.5px; line-height: 1.9;">
-          <li><a href="javascript:void(0)" onclick="switchMainTab('tab-selector', null); openAndScrollToWizard('step1');" style="color:var(--text-muted); text-decoration:none;">🧭 1. Compila Guida Scelta Modello</a></li>
-          <li><a href="javascript:void(0)" onclick="switchMainTab('tab-selector', null);" style="color:var(--text-muted); text-decoration:none;">⚡ 2. Scegli Modello Direttamente (10 Modelli)</a></li>
-          <li><a href="javascript:void(0)" onclick="openScenariosModal();" style="color:var(--text-muted); text-decoration:none;">🔐 3. Accedi alle Sessioni Salvate</a></li>
-          <li><a href="javascript:void(0)" onclick="switchMainTab('tab-roi', null);" style="color:var(--text-muted); text-decoration:none;">📊 Calcolatore Risparmio ROI &amp; ESG</a></li>
-          <li><a href="contatti.html" style="color:var(--text-muted); text-decoration:none;">📩 Contatti, Richieste &amp; Suggerimenti</a></li>
+          <li><a href="/" onclick="event.preventDefault(); switchMainTab('tab-selector', null); openAndScrollToWizard('step1');" style="color:var(--text-muted); text-decoration:none;">🧭 1. Compila Guida Scelta Modello</a></li>
+          <li><a href="/" onclick="event.preventDefault(); switchMainTab('tab-selector', null);" style="color:var(--text-muted); text-decoration:none;">⚡ 2. Scegli Modello Direttamente (10 Modelli)</a></li>
+          <li><a href="/faq" onclick="event.preventDefault(); switchMainTab('tab-faq', null);" style="color:var(--text-muted); text-decoration:none;">📚 Dispensa Matematica MILP &amp; FAQ</a></li>
+          <li><a href="/contatti" style="color:var(--text-muted); text-decoration:none;">📩 Contatti, Richieste &amp; Suggerimenti</a></li>
+          <li><a href="/privacy" style="color:var(--text-muted); text-decoration:none;">🔒 Privacy &amp; Cookie Policy (GDPR)</a></li>
         </ul>
       </div>
       <div>
-        <h4 style="font-size: 13.5px; color: var(--text-main); margin-bottom: 10px;">Motori &amp; Risorse</h4>
-        <ul style="list-style: none; font-size: 12.5px; line-height: 1.8;">
-          <li>PuLP &amp; COIN-OR CBC Solver</li>
-          <li>OpenStreetMap &amp; OSMnx GIS</li>
-          <li>SIAM Vehicle Routing Literature</li>
+        <h4 style="font-size: 13.5px; color: var(--text-main); margin-bottom: 10px;">I 10 Solutori Matematici MILP</h4>
+        <ul style="list-style: none; font-size: 12px; line-height: 1.85; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px;">
+          <li><a href="/cvrp" onclick="event.preventDefault(); switchMainTab('tab-cvrp', null);" style="color:var(--text-muted); text-decoration:none;">CVRP (Logistica Merci)</a></li>
+          <li><a href="/vrptw" onclick="event.preventDefault(); switchMainTab('tab-vrptw', null);" style="color:var(--text-muted); text-decoration:none;">VRPTW (Fasce Orarie)</a></li>
+          <li><a href="/carp" onclick="event.preventDefault(); switchMainTab('tab-carp', null);" style="color:var(--text-muted); text-decoration:none;">CARP (Raccolta RSU)</a></li>
+          <li><a href="/ev-vrp" onclick="event.preventDefault(); switchMainTab('tab-intermediate', null);" style="color:var(--text-muted); text-decoration:none;">EV-VRP (Flotte Elettriche)</a></li>
+          <li><a href="/vrppd" onclick="event.preventDefault(); switchMainTab('tab-vrppd', null);" style="color:var(--text-muted); text-decoration:none;">VRPPD (Pickup &amp; Delivery)</a></li>
+          <li><a href="/mdvrp" onclick="event.preventDefault(); switchMainTab('tab-mdvrp', null);" style="color:var(--text-muted); text-decoration:none;">MDVRP (Multi-Deposito)</a></li>
+          <li><a href="/pcarp" onclick="event.preventDefault(); switchMainTab('tab-pcarp', null);" style="color:var(--text-muted); text-decoration:none;">PCARP (Settimanale RSU)</a></li>
+          <li><a href="/carptw" onclick="event.preventDefault(); switchMainTab('tab-carptw', null);" style="color:var(--text-muted); text-decoration:none;">CARPTW (Strade &amp; ZTL)</a></li>
+          <li><a href="/carpif" onclick="event.preventDefault(); switchMainTab('tab-carpif', null);" style="color:var(--text-muted); text-decoration:none;">CARPIF (Impianti TMB)</a></li>
+          <li><a href="/dcarp" onclick="event.preventDefault(); switchMainTab('tab-dcarp', null);" style="color:var(--text-muted); text-decoration:none;">DCARP (Routing Dinamico)</a></li>
         </ul>
       </div>
     </div>
