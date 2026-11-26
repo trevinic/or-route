@@ -352,7 +352,44 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
         self.send_header("Pragma", "no-cache")
         self.send_header("Expires", "0")
+        req_path = urllib.parse.urlparse(getattr(self, "path", "") or "").path
+        if req_path.startswith("/api/") or req_path.startswith("/output/") or req_path == "/percorso_raccolta.html":
+            self.send_header("X-Robots-Tag", "noindex, nofollow")
         super().end_headers()
+
+    def _safe_web_file(self, rel_path: str):
+        """Restituisce il percorso reale solo se il file è dentro WEB_DIR e non è un dotfile."""
+        cleaned = urllib.parse.unquote(rel_path).lstrip("/")
+        if not cleaned:
+            return None
+        parts = cleaned.replace("\\", "/").split("/")
+        if any(p.startswith(".") or p == ".." for p in parts):
+            return None
+        web_root = os.path.realpath(WEB_DIR)
+        candidate = os.path.realpath(os.path.join(web_root, cleaned))
+        if not (candidate == web_root or candidate.startswith(web_root + os.sep)):
+            return None
+        if os.path.exists(candidate) and os.path.isfile(candidate):
+            return candidate
+        return None
+
+    def _legacy_redirect_target(self, path: str, query: str):
+        """Reindirizza con 301 gli alias legacy (.html / /contact) verso gli URL canonici."""
+        legacy_map = {
+            "/index.html": "/",
+            "/contatti.html": "/contatti",
+            "/contact": "/contatti",
+            "/contact.html": "/contatti",
+            "/privacy.html": "/privacy",
+            "/privacy-policy": "/privacy",
+        }
+        target = legacy_map.get(path)
+        if not target:
+            return None
+        qs = urllib.parse.parse_qs(query)
+        if qs.get("lang", [""])[0].lower() == "en" and target in ("/", "/contatti"):
+            return f"{target}?lang=en"
+        return target
 
     def do_OPTIONS(self):
         self.send_response(200)
@@ -364,8 +401,13 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
             return
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path.rstrip("/") or "/"
-        html_routes = {"/", "/index.html", "/contatti", "/contatti.html", "/contact", "/contact.html",
-                       "/privacy", "/privacy.html",
+        redir = self._legacy_redirect_target(path, parsed.query)
+        if redir:
+            self.send_response(301)
+            self.send_header("Location", redir)
+            self.end_headers()
+            return
+        html_routes = {"/", "/contatti", "/privacy",
                        "/cvrp", "/vrptw", "/carp", "/ev-vrp", "/vrppd", "/mdvrp", "/pcarp", "/carptw", "/carpif", "/dcarp", "/faq"}
         if path in html_routes:
             self.send_response(200)
@@ -377,18 +419,17 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.end_headers()
             return
-        if path == "/sitemap.xml":
+        if path in ("/sitemap.xml", "/sitemap-main.xml", "/BingSiteAuth.xml"):
             self.send_response(200)
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.end_headers()
             return
-        if path == "/BingSiteAuth.xml":
+        if path in ("/output/percorso_raccolta.html", "/percorso_raccolta.html") and os.path.exists(OUTPUT_MAP_PATH):
             self.send_response(200)
-            self.send_header("Content-Type", "application/xml; charset=utf-8")
+            self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
             return
-        local_file = os.path.join(WEB_DIR, path.lstrip("/"))
-        if os.path.exists(local_file) and os.path.isfile(local_file):
+        if self._safe_web_file(path):
             self.send_response(200)
             self.end_headers()
             return
@@ -491,61 +532,95 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
             "/cvrp": {
                 "tab": "tab-cvrp",
                 "title": "CVRP Ottimizzazione Percorsi Logistica & Corrieri — OR-Route",
-                "desc": "Solutore MILP gratuito per il Capacitated Vehicle Routing Problem (CVRP): ottimizza consegne, portate furgoni e km della flotta su mappa OpenStreetMap."
+                "desc": "Solutore MILP gratuito per il Capacitated Vehicle Routing Problem (CVRP): ottimizza consegne, portate furgoni e km della flotta su mappa OpenStreetMap.",
+                "title_en": "CVRP Fleet Delivery & Logistics Route Optimizer — OR-Route",
+                "desc_en": "Free MILP solver for the Capacitated Vehicle Routing Problem (CVRP): optimize deliveries, truck capacities, and fleet mileage on OpenStreetMap."
             },
             "/vrptw": {
                 "tab": "tab-vrptw",
                 "title": "VRPTW Ottimizzazione Consegne con Fasce Orarie Tassative — OR-Route",
-                "desc": "Pianifica rotte con vincoli di orario (Vehicle Routing Problem with Time Windows - VRPTW), slot di scarico GDO e tempi di servizio."
+                "desc": "Pianifica rotte con vincoli di orario (Vehicle Routing Problem with Time Windows - VRPTW), slot di scarico GDO e tempi di servizio.",
+                "title_en": "VRPTW Route Optimization with Time Windows — OR-Route",
+                "desc_en": "Optimize delivery routes with strict time windows (VRPTW), loading dock slots, and service durations using exact MILP algorithms."
             },
             "/carp": {
                 "tab": "tab-carp",
                 "title": "CARP Ottimizzazione Raccolta Rifiuti Porta a Porta & Spazzamento — OR-Route",
-                "desc": "Modello Capacitated Arc Routing Problem (CARP) per igiene urbana RSU, raccolta rifiuti porta a porta e spazzamento stradale con grafo OpenStreetMap."
+                "desc": "Modello Capacitated Arc Routing Problem (CARP) per igiene urbana RSU, raccolta rifiuti porta a porta e spazzamento stradale con grafo OpenStreetMap.",
+                "title_en": "CARP Waste Collection & Street Sweeping Arc Routing — OR-Route",
+                "desc_en": "Capacitated Arc Routing Problem (CARP) MILP solver for door-to-door waste collection, street sweeping, and municipal services on OpenStreetMap."
             },
             "/ev-vrp": {
                 "tab": "tab-intermediate",
                 "title": "EV-VRP Ottimizzazione Flotte Elettriche & Soste Ricarica/Scarico — OR-Route",
-                "desc": "Pianificazione matematica per veicoli commerciali elettrici (EV-VRP) con colonnine di ricarica intermedie e mezzi RSU con impianti intermedi."
+                "desc": "Pianificazione matematica per veicoli commerciali elettrici (EV-VRP) con colonnine di ricarica intermedie e mezzi RSU con impianti intermedi.",
+                "title_en": "EV-VRP Electric Fleet & Intermediate Facility Routing — OR-Route",
+                "desc_en": "Mathematical route optimization for electric commercial fleets (EV-VRP) with intermediate charging stations and unloading facilities."
             },
             "/vrppd": {
                 "tab": "tab-vrppd",
                 "title": "VRPPD Ottimizzazione Ritiri e Consegne Accoppiati (Pickup & Delivery) — OR-Route",
-                "desc": "Solutore Vehicle Routing Problem with Pickup and Delivery (VRPPD) con vincoli di accoppiamento veicolo e precedenza ritiro-consegna."
+                "desc": "Solutore Vehicle Routing Problem with Pickup and Delivery (VRPPD) con vincoli di accoppiamento veicolo e precedenza ritiro-consegna.",
+                "title_en": "VRPPD Pickup and Delivery Route Optimization — OR-Route",
+                "desc_en": "Exact Vehicle Routing Problem with Pickup and Delivery (VRPPD) solver with paired vehicle assignment and pickup-before-delivery precedence."
             },
             "/mdvrp": {
                 "tab": "tab-mdvrp",
                 "title": "MDVRP Ottimizzazione Flotte Multi-Deposito & Multi-Magazzino — OR-Route",
-                "desc": "Modello Multi-Depot Vehicle Routing Problem (MDVRP) per assegnare i clienti al polo logistico ottimale e pianificare flotte distribuite."
+                "desc": "Modello Multi-Depot Vehicle Routing Problem (MDVRP) per assegnare i clienti al polo logistico ottimale e pianificare flotte distribuite.",
+                "title_en": "MDVRP Multi-Depot Vehicle Routing Optimizer — OR-Route",
+                "desc_en": "Multi-Depot Vehicle Routing Problem (MDVRP) solver to assign customers to optimal depots and plan distributed multi-hub fleets."
             },
             "/pcarp": {
                 "tab": "tab-pcarp",
                 "title": "PCARP Pianificazione Raccolta Differenziata Settimanale Multi-Giorno — OR-Route",
-                "desc": "Modello Periodic Capacitated Arc Routing Problem (PCARP) per calendari settimanali di raccolta differenziata porta a porta (Lun-Sab)."
+                "desc": "Modello Periodic Capacitated Arc Routing Problem (PCARP) per calendari settimanali di raccolta differenziata porta a porta (Lun-Sab).",
+                "title_en": "PCARP Periodic Multi-Day Waste Collection Scheduling — OR-Route",
+                "desc_en": "Periodic Capacitated Arc Routing Problem (PCARP) MILP model for weekly multi-day door-to-door recycling and municipal schedules."
             },
             "/carptw": {
                 "tab": "tab-carptw",
                 "title": "CARPTW Servizi Stradali con Finestre Orarie, ZTL e Scuole — OR-Route",
-                "desc": "Ottimizzazione archi stradali con vincoli orari tassativi (CARPTW) per centri storici, varchi ZTL, mercati rionali e zone scolastiche."
+                "desc": "Ottimizzazione archi stradali con vincoli orari tassativi (CARPTW) per centri storici, varchi ZTL, mercati rionali e zone scolastiche.",
+                "title_en": "CARPTW Arc Routing with Time Windows & Restricted Zones — OR-Route",
+                "desc_en": "Capacitated Arc Routing with Time Windows (CARPTW) for historic centers, restricted traffic zones, markets, and school areas."
             },
             "/carpif": {
                 "tab": "tab-carpif",
                 "title": "CARPIF Igiene Urbana con Impianti Intermedi TMB e Discariche — OR-Route",
-                "desc": "Modello Arc Routing con Intermediate Facilities (CARPIF) per rotazioni multi-viaggio dei compattatori verso impianti TMB e stazioni di trasferimento."
+                "desc": "Modello Arc Routing con Intermediate Facilities (CARPIF) per rotazioni multi-viaggio dei compattatori verso impianti TMB e stazioni di trasferimento.",
+                "title_en": "CARPIF Urban Waste Routing with Intermediate Facilities — OR-Route",
+                "desc_en": "Capacitated Arc Routing with Intermediate Facilities (CARPIF) for multi-trip waste truck rotations to transfer stations and landfills."
             },
             "/dcarp": {
                 "tab": "tab-dcarp",
                 "title": "DCARP Routing Dinamico in Tempo Reale & Gestione Imprevisti Flotta — OR-Route",
-                "desc": "Algoritmo Dynamic CARP (DCARP) per ricalcolo istantaneo dei percorsi in caso di guasti meccanici, strade interrotte o chiamate urgenti."
+                "desc": "Algoritmo Dynamic CARP (DCARP) per ricalcolo istantaneo dei percorsi in caso di guasti meccanici, strade interrotte o chiamate urgenti.",
+                "title_en": "DCARP Real-Time Dynamic Arc Routing & Fleet Recovery — OR-Route",
+                "desc_en": "Dynamic CARP (DCARP) algorithm for real-time fleet re-routing during vehicle breakdowns, road closures, or urgent service calls."
             },
             "/faq": {
                 "tab": "tab-faq",
                 "title": "Dispensa Matematica MILP, Manuale Operativo & FAQ — OR-Route",
-                "desc": "Formulazioni matematiche MILP, guida pratica all'uso dei 10 modelli di Ricerca Operativa (CVRP, VRPTW, CARP, PCARP) e domande frequenti."
+                "desc": "Formulazioni matematiche MILP, guida pratica all'uso dei 10 modelli di Ricerca Operativa (CVRP, VRPTW, CARP, PCARP) e domande frequenti.",
+                "title_en": "MILP Mathematical Formulations, User Manual & FAQ — OR-Route",
+                "desc_en": "Complete MILP mathematical formulations, practical guide to all 10 Operations Research routing models (CVRP, VRPTW, CARP, PCARP), and FAQ."
             }
         }
 
-        if path in ("/", "/index.html") or path.rstrip("/") in seo_routes:
+        norm_path = path.rstrip("/") or "/"
+        redir = self._legacy_redirect_target(norm_path, parsed.query)
+        if redir:
+            self.send_response(301)
+            self.send_header("Location", redir)
+            self.end_headers()
+            return
+
+        qs = urllib.parse.parse_qs(parsed.query)
+        is_en = qs.get("lang", [""])[0].lower() == "en"
+        site_url = os.environ.get("OR_ROUTE_SITE_URL", "https://or-route.com").rstrip("/")
+
+        if norm_path == "/" or norm_path in seo_routes:
             index_path = os.path.join(WEB_DIR, "index.html")
             if os.path.exists(index_path):
                 with open(index_path, "r", encoding="utf-8") as f:
@@ -555,27 +630,55 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 if ga_id:
                     html = html.replace('"G-XXXXXXXXXX"', json.dumps(ga_id))
 
-                norm_path = path.rstrip("/")
+                base_url = f"{site_url}/" if norm_path == "/" else f"{site_url}{norm_path}"
+                en_url = f"{base_url}?lang=en"
+                canonical_url = en_url if is_en else base_url
+
+                if is_en:
+                    html = html.replace('<html lang="it">', '<html lang="en">', 1)
+
                 if norm_path in seo_routes:
                     route_meta = seo_routes[norm_path]
-                    site_url = os.environ.get("OR_ROUTE_SITE_URL", "https://or-route.com").rstrip("/")
-                    canonical_url = f"{site_url}{norm_path}"
+                    page_title = route_meta["title_en"] if is_en else route_meta["title"]
+                    page_desc = route_meta["desc_en"] if is_en else route_meta["desc"]
                     html = html.replace(
                         "<title>OR-Route &mdash; Modelli di Ricerca Operativa &amp; Ottimizzazione Flotte Aziendali (CVRP, VRPTW, CARP)</title>",
-                        f"<title>{route_meta['title']}</title>"
+                        f"<title>{page_title}</title>"
                     )
                     html = html.replace(
                         'content="Piattaforma di Ricerca Operativa e solutori matematici MILP per ottimizzare percorsi stradali, raccolta rifiuti RSU e logistica flotte aziendali (CVRP, VRPTW, CARP, PCARP, CARPTW, EV-VRP, VRPPD, MDVRP) su mappe OpenStreetMap."',
-                        f'content="{route_meta["desc"]}"'
+                        f'content="{page_desc}"'
                     )
-                    html = html.replace(
-                        '<link rel="canonical" href="https://or-route.com/">',
-                        f'<link rel="canonical" href="{canonical_url}">\n  <script>window.__INITIAL_SEO_TAB__ = "{route_meta["tab"]}";</script>'
-                    )
-                    html = html.replace(
-                        '<meta property="og:url" content="https://or-route.com/">',
-                        f'<meta property="og:url" content="{canonical_url}">'
-                    )
+                    tab_script = f'\n  <script>window.__INITIAL_SEO_TAB__ = "{route_meta["tab"]}";</script>'
+                else:
+                    if is_en:
+                        html = html.replace(
+                            "<title>OR-Route &mdash; Modelli di Ricerca Operativa &amp; Ottimizzazione Flotte Aziendali (CVRP, VRPTW, CARP)</title>",
+                            "<title>OR-Route &mdash; Operations Research &amp; Fleet Route Optimization Platform (CVRP, VRPTW, CARP)</title>"
+                        )
+                        html = html.replace(
+                            'content="Piattaforma di Ricerca Operativa e solutori matematici MILP per ottimizzare percorsi stradali, raccolta rifiuti RSU e logistica flotte aziendali (CVRP, VRPTW, CARP, PCARP, CARPTW, EV-VRP, VRPPD, MDVRP) su mappe OpenStreetMap."',
+                            'content="Free Operations Research platform with 10 exact MILP mathematical solvers (CVRP, VRPTW, CARP, PCARP, CARPTW, EV-VRP, VRPPD, MDVRP) and OpenStreetMap road graphs."'
+                        )
+                    tab_script = ""
+
+                old_canonical_block = (
+                    '  <link rel="canonical" href="https://or-route.com/">\n'
+                    '  <link rel="alternate" hreflang="it" href="https://or-route.com/">\n'
+                    '  <link rel="alternate" hreflang="en" href="https://or-route.com/?lang=en">\n'
+                    '  <link rel="alternate" hreflang="x-default" href="https://or-route.com/">'
+                )
+                new_canonical_block = (
+                    f'  <link rel="canonical" href="{canonical_url}">\n'
+                    f'  <link rel="alternate" hreflang="it" href="{base_url}">\n'
+                    f'  <link rel="alternate" hreflang="en" href="{en_url}">\n'
+                    f'  <link rel="alternate" hreflang="x-default" href="{base_url}">{tab_script}'
+                )
+                html = html.replace(old_canonical_block, new_canonical_block)
+                html = html.replace(
+                    '<meta property="og:url" content="https://or-route.com/">',
+                    f'<meta property="og:url" content="{canonical_url}">'
+                )
 
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -583,7 +686,7 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(html.encode("utf-8"))
                 return
 
-        elif path in ("/contatti", "/contatti.html", "/contact", "/contact.html"):
+        elif norm_path == "/contatti":
             contact_path = os.path.join(WEB_DIR, "contatti.html")
             if os.path.exists(contact_path):
                 with open(contact_path, "r", encoding="utf-8") as f:
@@ -591,13 +694,31 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 ga_id = os.environ.get("GA_MEASUREMENT_ID", "").strip()
                 if ga_id:
                     html = html.replace('"G-XXXXXXXXXX"', json.dumps(ga_id))
+                if is_en:
+                    html = html.replace('<html lang="it">', '<html lang="en">', 1)
+                    html = html.replace(
+                        "<title>Contatti, Assistenza &amp; Suggerimenti &mdash; OR-Route</title>",
+                        "<title>Contact, Support &amp; Suggestions &mdash; OR-Route</title>"
+                    )
+                    html = html.replace(
+                        'content="Invia le tue richieste, segnalazioni o suggerimenti per la piattaforma OR-Route di Ricerca Operativa e ottimizzazione flotte aziendali."',
+                        'content="Send inquiries, technical support requests, or feature suggestions to the OR-Route Operations Research and fleet optimization platform team."'
+                    )
+                    html = html.replace(
+                        '<link rel="canonical" href="https://or-route.com/contatti">',
+                        '<link rel="canonical" href="https://or-route.com/contatti?lang=en">'
+                    )
+                    html = html.replace(
+                        '<meta property="og:url" content="https://or-route.com/contatti">',
+                        '<meta property="og:url" content="https://or-route.com/contatti?lang=en">'
+                    )
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.end_headers()
                 self.wfile.write(html.encode("utf-8"))
                 return
 
-        elif path in ("/privacy", "/privacy.html", "/privacy-policy"):
+        elif norm_path == "/privacy":
             privacy_path = os.path.join(WEB_DIR, "privacy.html")
             if os.path.exists(privacy_path):
                 with open(privacy_path, "r", encoding="utf-8") as f:
@@ -788,9 +909,9 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     self.wfile.write(f.read())
                 return
 
-        # Fallback file statici da WEB_DIR
-        local_file = os.path.join(WEB_DIR, path.lstrip("/"))
-        if os.path.exists(local_file) and os.path.isfile(local_file):
+        # Fallback file statici SOLO da WEB_DIR (bloccati dotfile, path traversal e file backend)
+        local_file = self._safe_web_file(path)
+        if local_file:
             content_type = "application/octet-stream"
             if local_file.endswith(".html"):
                 content_type = "text/html; charset=utf-8"
@@ -814,7 +935,11 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(f.read())
             return
 
-        return super().do_GET()
+        self.send_response(404)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(b"404 Not Found")
+        return
 
     def do_POST(self):
         if not self.check_auth():

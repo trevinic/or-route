@@ -12,6 +12,20 @@ Allow: /carpif
 Allow: /dcarp
 Allow: /faq
 Allow: /contatti
-Disallow: /api/
+Allow: /privacy
+Allow: /api/config
+Allow: /api/cvrp/config
+Allow: /api/vrptw/config
+Allow: /api/ev_vrp/config
+Allow: /api/vrppd/config
+Allow: /api/mdvrp/config
+Allow: /api/pcarp/config
+Allow: /api/carptw/config
+Allow: /api/carpif/config
+Allow: /api/dcarp/config
+Disallow: /api/auth/
+Disallow: /api/scenarios
+Disallow: /api/contact
+Disallow: /output/
 
 Sitemap: https://or-route.com/sitemap.xml
