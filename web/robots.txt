@@ -27,5 +27,6 @@ Disallow: /api/auth/
 Disallow: /api/scenarios
 Disallow: /api/contact
 Disallow: /output/
+Disallow: /cdn-cgi/
 
 Sitemap: https://or-route.com/sitemap.xml
