@@ -2440,11 +2440,11 @@ async function loadCarpConfig() {
 // GESTIONE FRAZIONI RIFIUTI CARP (STIME FAQ & DATI STORICI AZIENDALI)
 // ==========================================
 State.carpFractions = [
-  { id: 'umido', icon: '🥑', name: 'Umido / Organico (FORSU)', faqRange: '0,80 – 1,10', faqMin: 0.80, faqAvg: 0.95, faqMax: 1.10, rate: 0.95, selected: true, note: 'Bisettimanale (Peso elevato)' },
-  { id: 'carta', icon: '📦', name: 'Carta e Cartone', faqRange: '0,70 – 1,40', faqMin: 0.70, faqAvg: 1.00, faqMax: 1.40, rate: 1.00, selected: false, note: 'Settimanale (Compatt. 1:3)' },
-  { id: 'vetro', icon: '🍾', name: 'Vetro', faqRange: '0,60 – 1,00', faqMin: 0.60, faqAvg: 0.80, faqMax: 1.00, rate: 0.80, selected: false, note: 'Quindicinale (Non compatt.)' },
-  { id: 'plastica', icon: '🧴', name: 'Plastica e Lattine', faqRange: '0,25 – 0,40', faqMin: 0.25, faqAvg: 0.32, faqMax: 0.40, rate: 0.32, selected: false, note: 'Settimanale (Satura volume m³*)' },
-  { id: 'secco', icon: '🗑️', name: 'Secco Residuo (PAYT)', faqRange: '0,20 – 0,35', faqMin: 0.20, faqAvg: 0.28, faqMax: 0.35, rate: 0.28, selected: false, note: 'Tariffa Puntuale (2-3 sett.)' }
+  { id: 'umido', icon: '🥑', name: 'Umido / Organico (FORSU)', faqRange: '0,80 – 1,10', faqMin: 0.80, faqAvg: 0.95, faqMax: 1.10, rate: 0.95, selected: true, note: 'Accumulo 3–4 gg (Bisettimanale • Peso elevato)' },
+  { id: 'carta', icon: '📦', name: 'Carta e Cartone', faqRange: '0,70 – 1,40', faqMin: 0.70, faqAvg: 1.00, faqMax: 1.40, rate: 1.00, selected: false, note: 'Accumulo 7 gg (Settimanale • Compatt. 1:3)' },
+  { id: 'vetro', icon: '🍾', name: 'Vetro', faqRange: '0,60 – 1,00', faqMin: 0.60, faqAvg: 0.80, faqMax: 1.00, rate: 0.80, selected: false, note: 'Accumulo 14 gg (Quindicinale • Non compatt.)' },
+  { id: 'plastica', icon: '🧴', name: 'Plastica e Lattine', faqRange: '0,25 – 0,40', faqMin: 0.25, faqAvg: 0.32, faqMax: 0.40, rate: 0.32, selected: false, note: 'Accumulo 7 gg (Settimanale • Satura vol. m³*)' },
+  { id: 'secco', icon: '🗑️', name: 'Secco Residuo (PAYT)', faqRange: '0,20 – 0,35', faqMin: 0.20, faqAvg: 0.28, faqMax: 0.35, rate: 0.28, selected: false, note: 'Accumulo 14–21 gg (Tariffa Puntuale)' }
 ];
 State.carpCustomHistoricalMode = false;
 
@@ -2594,9 +2594,17 @@ function renderCarpFractionsConfig() {
   const qt = (totalDemand / 100.0).toFixed(1);
   if (summaryEl) {
     const label = getActiveCarpFractionsLabel();
-    summaryEl.innerHTML = `
-      Giro: <b style="color:#38bdf8;">${label}</b> (${rate.toFixed(2)} kg/m) &rarr; Totale: <b style="color:#fbbf24;">${totalDemand.toLocaleString()} kg (${qt} qt)</b>
-    `;
+    if (State.carpCustomHistoricalMode) {
+      const stats = getCarpActiveNetworkStats();
+      const effRate = stats.totalMeters > 0 ? (totalDemand / stats.totalMeters) : rate;
+      summaryEl.innerHTML = `
+        Modalità: <b style="color:#fbbf24;">⚖️ ${label}</b> (~${effRate.toFixed(2)} kg/m/giro) &rarr; Carico turno: <b style="color:#34d399;">${qt} qt</b> <small style="color:var(--text-muted);">(${totalDemand.toLocaleString()} kg)</small>
+      `;
+    } else {
+      summaryEl.innerHTML = `
+        Giro: <b style="color:#38bdf8;">${label}</b> (${rate.toFixed(2)} kg/m per passaggio) &rarr; Carico turno: <b style="color:#fbbf24;">${qt} qt</b> <small style="color:var(--text-muted);">(${totalDemand.toLocaleString()} kg)</small>
+      `;
+    }
   }
 
   const unlockBtn = document.getElementById('btnUnlockManualStreets');
@@ -2735,14 +2743,126 @@ function resizeCarpFleetToMatchDemand() {
   State.carpConfig.vehicles = newVehicles;
 }
 
-function applyCarpHistoricalTotalKg() {
-  if (!State.carpConfig || !State.carpConfig.streets) return;
+function getCarpHistDivisorForPreset(interval, preset) {
+  if (interval === 'shift') return 1.0;
+  const table = {
+    weekly:      { week: 1.0,  month: 4.33, year: 52.0 },
+    biweekly:    { week: 2.0,  month: 8.67, year: 104.0 },
+    fortnightly: { week: 0.5,  month: 2.17, year: 26.0 },
+    payt3w:      { week: 0.35, month: 1.50, year: 18.0 },
+    daily6:      { week: 6.0,  month: 26.0, year: 312.0 }
+  };
+  const row = table[preset] || table.weekly;
+  return row[interval] || 1.0;
+}
+
+function onCarpHistUnitChange() {
   const inp = document.getElementById('carpHistoricalTotalKg');
-  const targetTotal = parseFloat(inp ? inp.value : 0);
-  if (isNaN(targetTotal) || targetTotal <= 0) {
-    showToast('⚠️ Inserisci un valore valido in kg dalla bolla di pesata storica (es. 36800).');
+  const unitSel = document.getElementById('carpHistUnitSelect');
+  if (!inp || !unitSel) return;
+  const unit = unitSel.value || 'qt';
+  const prevUnit = inp.dataset.prevUnit || 'qt';
+  const rawVal = parseFloat(inp.value);
+  if (!isNaN(rawVal) && rawVal > 0 && prevUnit !== unit) {
+    if (unit === 'kg' && prevUnit === 'qt') {
+      inp.value = Math.round(rawVal * 100);
+    } else if (unit === 'qt' && prevUnit === 'kg') {
+      inp.value = Math.round((rawVal / 100.0) * 10) / 10;
+    }
+  }
+  inp.placeholder = unit === 'qt' ? 'es. 368' : 'es. 36800';
+  inp.dataset.prevUnit = unit;
+  updateCarpHistoricalPreview();
+}
+
+function onCarpHistIntervalChange() {
+  const intervalSel = document.getElementById('carpHistIntervalSelect');
+  const freqRow = document.getElementById('carpHistFreqRow');
+  const divInp = document.getElementById('carpHistDivisorInput');
+  const divLbl = document.getElementById('carpHistDivisorLabel');
+  const presetSel = document.getElementById('carpHistFreqPreset');
+  if (!intervalSel) return;
+
+  const interval = intervalSel.value || 'shift';
+  if (freqRow) {
+    freqRow.style.display = (interval === 'shift') ? 'none' : 'block';
+  }
+  if (divLbl) {
+    const names = { week: 'Giri a settimana:', month: 'Giri al mese:', year: 'Giri all\'anno:' };
+    divLbl.innerText = names[interval] || 'N° giri nel periodo:';
+  }
+  if (divInp) {
+    if (interval === 'shift') {
+      divInp.value = '1';
+    } else {
+      const preset = (presetSel && presetSel.value !== 'custom') ? presetSel.value : 'weekly';
+      divInp.value = String(getCarpHistDivisorForPreset(interval, preset));
+    }
+  }
+  updateCarpHistoricalPreview();
+}
+
+function onCarpHistFreqPresetChange() {
+  const intervalSel = document.getElementById('carpHistIntervalSelect');
+  const presetSel = document.getElementById('carpHistFreqPreset');
+  const divInp = document.getElementById('carpHistDivisorInput');
+  if (!intervalSel || !presetSel || !divInp) return;
+  if (presetSel.value !== 'custom') {
+    divInp.value = String(getCarpHistDivisorForPreset(intervalSel.value || 'shift', presetSel.value));
+  } else {
+    divInp.focus();
+  }
+  updateCarpHistoricalPreview();
+}
+
+function onCarpHistManualDivisorChange() {
+  const presetSel = document.getElementById('carpHistFreqPreset');
+  if (presetSel) presetSel.value = 'custom';
+  updateCarpHistoricalPreview();
+}
+
+function computeCarpHistoricalShiftKg() {
+  const inp = document.getElementById('carpHistoricalTotalKg');
+  const unitSel = document.getElementById('carpHistUnitSelect');
+  const intervalSel = document.getElementById('carpHistIntervalSelect');
+  const divInp = document.getElementById('carpHistDivisorInput');
+
+  const rawVal = parseFloat(inp ? inp.value : 0);
+  const unit = unitSel ? unitSel.value : 'qt';
+  const interval = intervalSel ? intervalSel.value : 'shift';
+  const divisor = (interval === 'shift') ? 1.0 : Math.max(0.05, parseFloat(divInp ? divInp.value : 1.0) || 1.0);
+
+  if (isNaN(rawVal) || rawVal <= 0) {
+    return { valid: false, rawVal: 0, unit, interval, divisor, totalPeriodKg: 0, shiftKg: 0, shiftQt: 0 };
+  }
+
+  const totalPeriodKg = (unit === 'qt') ? (rawVal * 100.0) : rawVal;
+  const shiftKg = Math.max(10, Math.round(totalPeriodKg / divisor));
+  const shiftQt = Math.round((shiftKg / 100.0) * 10) / 10;
+  return { valid: true, rawVal, unit, interval, divisor, totalPeriodKg, shiftKg, shiftQt };
+}
+
+function updateCarpHistoricalPreview() {
+  const badge = document.getElementById('carpHistPreviewBadge');
+  if (!badge) return;
+  const calc = computeCarpHistoricalShiftKg();
+  if (!calc.valid) {
+    badge.innerHTML = 'Quota singolo turno: <b style="color: #fbbf24;">inserisci peso sopra</b>';
     return;
   }
+  const periodNames = { shift: '1:1 diretto', week: `÷ ${calc.divisor} giri/sett`, month: `÷ ${calc.divisor} giri/mese`, year: `÷ ${calc.divisor} giri/anno` };
+  badge.innerHTML = `Quota singolo turno: <b style="color: #34d399; font-size: 12px;">${calc.shiftQt.toFixed(1)} qt</b> <small style="color:#94a3b8;">(${calc.shiftKg.toLocaleString()} kg &bull; ${periodNames[calc.interval] || ''})</small>`;
+}
+
+function applyCarpHistoricalTotalKg() {
+  if (!State.carpConfig || !State.carpConfig.streets) return;
+  const calc = computeCarpHistoricalShiftKg();
+  if (!calc.valid || calc.shiftKg <= 0) {
+    showToast('⚠️ Inserisci un peso storico valido (es. 368 qt per singolo giro o il totale MUD annuale).');
+    return;
+  }
+
+  const targetTotal = calc.shiftKg;
 
   // Calcola quanti kg sono già bloccati manualmente e quanti metri sono liberi
   let lockedKg = 0;
@@ -2772,7 +2892,8 @@ function applyCarpHistoricalTotalKg() {
   State.carpCustomHistoricalMode = true;
   resizeCarpFleetToMatchDemand();
   renderCarpTables();
-  showToast(`✅ Domanda riproporzionata su ${targetTotal.toLocaleString()} kg storici (${effectiveRate.toFixed(2)} kg/m medi)!`);
+  updateCarpHistoricalPreview();
+  showToast(`✅ Storico applicato: ${calc.shiftQt.toFixed(1)} qt (${targetTotal.toLocaleString()} kg) sul singolo turno (~${effectiveRate.toFixed(2)} kg/m)!`);
 }
 
 function unlockCarpStreetManual(idx) {
@@ -3200,7 +3321,8 @@ function applyCarpDaysSplit(dayCount) {
         currDayDem = 0;
       }
     });
-    State.carpActiveDayFilter = 'ALL';
+    // Seleziona automaticamente il Giorno 1 per mostrare subito la prima zona giornaliera pronta da ottimizzare
+    State.carpActiveDayFilter = 1;
   }
 
   // Sincronizza il selettore
@@ -3213,7 +3335,11 @@ function applyCarpDaysSplit(dayCount) {
     renderCarpLeafletMap(State.carpConfig, State.carpResult);
   }
 
-  showToast(`📅 Area suddivisa con successo in ${numDays} ${numDays === 1 ? 'giorno unico' : 'giorni/turni omogenei'}.`);
+  if (numDays > 1) {
+    showToast(`📅 Territorio diviso in ${numDays} zone giornaliere di pari peso! Attiva ora: Zona Giorno 1 (premi "⚡ Risolvi" o cambia giorno).`, 4500);
+  } else {
+    showToast('📅 Ripristinata area intera in un unico giorno/turno di raccolta.');
+  }
 }
 
 function renderCarpDaysTabBar() {
@@ -3236,14 +3362,14 @@ function renderCarpDaysTabBar() {
   btnAll.type = 'button';
   btnAll.className = 'btn btn-secondary btn-sm';
   btnAll.style.fontSize = '10.5px';
-  btnAll.style.padding = '2px 7px';
+  btnAll.style.padding = '3px 8px';
   if (activeDay === 'ALL') {
     btnAll.style.background = 'rgba(56, 189, 248, 0.25)';
     btnAll.style.borderColor = '#38bdf8';
     btnAll.style.color = '#38bdf8';
     btnAll.style.fontWeight = '700';
   }
-  btnAll.innerHTML = `🌐 Tutti (${totalStreets} vie &bull; ${totalQt} qt)`;
+  btnAll.innerHTML = `🌐 Tutte (${totalStreets} vie &bull; ${totalQt} qt)`;
   btnAll.onclick = () => filterCarpByDay('ALL');
   container.appendChild(btnAll);
 
@@ -3257,14 +3383,14 @@ function renderCarpDaysTabBar() {
       btn.type = 'button';
       btn.className = 'btn btn-secondary btn-sm';
       btn.style.fontSize = '10.5px';
-      btn.style.padding = '2px 7px';
+      btn.style.padding = '3px 8px';
       if (activeDay === String(d) || activeDay === d) {
         btn.style.background = 'rgba(52, 211, 153, 0.25)';
         btn.style.borderColor = '#34d399';
         btn.style.color = '#34d399';
         btn.style.fontWeight = '700';
       }
-      btn.innerHTML = `Giorno ${d} (${dayStreets.length} vie &bull; ${dayQt} qt)`;
+      btn.innerHTML = `📅 Giorno ${d} (${dayStreets.length} vie &bull; ${dayQt} qt)`;
       btn.onclick = () => filterCarpByDay(d);
       container.appendChild(btn);
     }
@@ -3272,13 +3398,17 @@ function renderCarpDaysTabBar() {
 
   if (infoEl) {
     if (activeDay === 'ALL') {
-      infoEl.innerHTML = `Panoramica completa: <b>${numDays} ${numDays === 1 ? 'giorno' : 'giorni'}</b> di servizio, totale <b>${totalStreets} tratte</b> con <b>${totalQt} quintali</b>.`;
+      if (numDays > 1) {
+        infoEl.innerHTML = `Vista globale: <b>${totalStreets} vie (${totalQt} qt)</b> divise su <b>${numDays} zone</b>. 👉 Clicca su <b>📅 Giorno 1..${numDays}</b> qui sopra se vuoi calcolare i camion di una singola giornata!`;
+      } else {
+        infoEl.innerHTML = `Copertura in turno unico: <b>${totalStreets} tratte attive</b> per un carico complessivo di <b>${totalQt} qt</b>.`;
+      }
     } else {
       const dNum = parseInt(activeDay);
       const dayStreets = streets.filter(s => s.day === dNum && isStreetCollectible(s));
       const dayDem = dayStreets.reduce((acc, s) => acc + (parseFloat(s.demand_kg) || 0), 0);
       const dayQt = (dayDem / 100.0).toFixed(1);
-      infoEl.innerHTML = `Filtro attivo su <b>Giorno ${dNum}</b>: <b>${dayStreets.length} tratte viarie</b> selezionate, carico previsto: <b style="color:#34d399;">${dayQt} quintali</b>.`;
+      infoEl.innerHTML = `✅ Zona attiva: <b style="color:#34d399;">Giorno ${dNum} di ${numDays}</b> (<b>${dayStreets.length} vie</b> &bull; <b style="color:#34d399;">${dayQt} qt</b>). Premendo <b>"⚡ Risolvi"</b> il solutore calcolerà i giri solo per il Giorno ${dNum}.`;
     }
   }
 }
@@ -3956,85 +4086,188 @@ function renderCarpRoAnalytics(data) {
   const densityKgM3 = getCarpCurrentCompactedDensityKgM3();
   const isLightFraction = densityKgM3 < 200;
 
+  // Diagnosi dinamica sui dati calcolati per orientare l'utente nella scelta
+  const gapVal = parseFloat(ro.optimality_gap_pct || 0);
+  const dhPct = parseFloat(sens.deadhead_ratio_pct || 0);
+  const equityVal = parseFloat(eq.equity_index_pct || 0);
+  const savedDoubleTrip = parseInt(bm.vehicles_saved || 0);
+  const savedPlus15 = parseInt(sens.plus_15pct_capacity_trucks_saved || 0);
+  const minSlack = parseFloat(cpm.min_slack_min !== undefined ? cpm.min_slack_min : 60);
+
+  const hintCard1 = (gapVal <= 8.0 && dhPct <= 22.0)
+    ? `✅ <b>Qualità certificata:</b> il piano dista solo il <b>${gapVal}%</b> dal minimo teorico assoluto ($LB$). Puoi validare i fogli di marcia e portare direttamente il risparmio nel <b>Calcolatore ROI</b>.`
+    : `🔎 <b>Proposta di affinamento:</b> l'incidenza dei transiti a vuoto è del <b>${dhPct}%</b> (Gap ${gapVal}%). Valuta di suddividere il territorio in zone più compatte (Passo 3B) o verificare sensi unici e vicoli ciechi sulla mappa.`;
+
+  const hintCard2 = isLightFraction
+    ? `📦 <b>Attenzione al Volume:</b> stai raccogliendo una frazione leggera (~${densityKgM3.toFixed(0)} kg/m³) che riempie i <b>m³ del cassone</b> prima dei quintali! Non proporre mezzi con più portata in peso, ma <b>vasche di maggiore cubatura o rapporto di compattazione 1:4</b>.`
+    : (equityVal < 82.0
+      ? `⚖️ <b>Riequilibrio Turni:</b> si rileva uno scarto tra equipaggi ($\\sigma = ${eq.std_saturation_pct || 0}\\%$). Valuta il modello <b>PCARP Settimanale (Modello 7)</b> o la divisione in più giorni per uniformare il carico sindacale.`
+      : `✅ <b>Flotta ben bilanciata:</b> vincolo dominante sul <b>Peso (qt)</b> e ottimo indice di equità tra autisti (<b>${equityVal}%</b>).`);
+
+  const hintCard3 = savedDoubleTrip > 0
+    ? `🚀 <b>Proposta Strategica Forte:</b> accoppiando i giri brevi con uno scarico intermedio all'impianto risparmi <b>${savedDoubleTrip} compattatori fisici</b> (~<b>${(bm.annual_saved_eur || 0).toLocaleString()} €/anno</b>)! Apri il <b>Modello 9: CARPIF</b> qui sotto per progettare il doppio giro.`
+    : `ℹ️ <b>Turno Singolo Ottimale:</b> la durata dei giri copre già l'intero turno lavorativo; non conviene introdurre doppi giri sullo stesso camion nello stesso turno.`;
+
+  const hintCard4 = minSlack < 0
+    ? `🔴 <b>Criticità Oraria (> 5h):</b> almeno un mezzo sfora il limite di 5h di raccolta attiva (${Math.abs(Math.round(minSlack))}m oltre soglia). Proponi <b>+1 compattatore</b>, equipaggio a <b>2 operatori</b> sulle tratte lente o la divisione area in più giorni.`
+    : (savedPlus15 > 0
+      ? `💡 <b>Leva Portata Flotta:</b> aumentando del +15% la capienza dei cassoni risparmieresti <b>${savedPlus15} mezzi (-${(sens.plus_15pct_capacity_eur_saved || 0).toFixed(0)} €/turno)</b> con margine orario sicuro (Slack min: +${Math.round(minSlack)}m).`
+      : `🟢 <b>Margine Orario Sicuro:</b> tutti i mezzi rispettano il limite delle 5h (Slack minimo <b>+${Math.round(minSlack)} min</b> per imprevisti/traffico).`);
+
   let matchedPairsHtml = '';
   if (bm.matched_pairs && bm.matched_pairs.length > 0) {
-    matchedPairsHtml = bm.matched_pairs.slice(0, 4).map(p => `
-      <div style="font-size: 11px; padding: 3px 6px; background: rgba(2,6,23,0.55); border: 1px solid rgba(255,255,255,0.06); border-radius: 4px; display: flex; justify-content: space-between; margin-top: 3px;">
-        <span>🚛 <b style="color:#34d399;">${p.physical_vehicle}</b>: 1° Giro + 2° Giro (<span style="color:#38bdf8;">ex ${p.second_trip}</span>)</span>
-        <span style="color:var(--text-secondary);"><b>${p.total_daily_kg.toLocaleString()} kg</b> tot | ⏱️ ${p.combined_duration_min} min</span>
+    matchedPairsHtml = bm.matched_pairs.slice(0, 3).map(p => `
+      <div style="font-size: 10.5px; padding: 3px 6px; background: rgba(2,6,23,0.55); border: 1px solid rgba(255,255,255,0.06); border-radius: 4px; display: flex; justify-content: space-between; margin-top: 3px;">
+        <span>🚛 <b style="color:#34d399;">${p.physical_vehicle}</b>: 1° + 2° Giro (<span style="color:#38bdf8;">ex ${p.second_trip}</span>)</span>
+        <span style="color:var(--text-secondary);"><b>${(p.total_daily_kg / 100.0).toFixed(1)} qt</b> tot | ⏱️ ${p.combined_duration_min}m</span>
       </div>
     `).join('');
   } else {
-    matchedPairsHtml = `<div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Tutti i giri saturano l'intero turno singolo (nessun accoppiamento multi-giro necessario).</div>`;
+    matchedPairsHtml = `<div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;">Tutti i giri saturano il turno singolo (nessun accoppiamento multi-corsa necessario).</div>`;
   }
 
   panel.innerHTML = `
-    <div style="background: rgba(9, 15, 29, 0.92); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px; padding: 14px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
-        <h4 style="font-size: 14px; color: #38bdf8; margin: 0; display: flex; align-items: center; gap: 8px;">
-          <span>📐</span> Analisi Avanzata di Ricerca Operativa
-        </h4>
+    <div style="background: rgba(9, 15, 29, 0.94); border: 1px solid rgba(56, 189, 248, 0.38); border-radius: 10px; padding: 14px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <span class="carp-step-badge purple">PASSO 7</span>
+          <h4 style="font-size: 14px; color: #38bdf8; margin: 0; display: flex; align-items: center; gap: 6px;">
+            <span>📐</span> Analisi Avanzata di Ricerca Operativa &amp; Guida alle Scelte Strategiche
+            <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('ro-analytics-guide')" title="Guida completa ai concetti della dispensa di Ricerca Operativa e come usarli per proporre migliorie">?</button>
+          </h4>
+        </div>
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-          <span class="code-tag" style="color: #34d399; font-size: 10.5px;">2-Opt + DP Orientamento (Cap. 8.4)</span>
-          <span class="code-tag" style="color: #fbbf24; font-size: 10.5px;">Min-Max Equità (Cap. 4.1.5)</span>
-          <span class="code-tag" style="color: #c084fc; font-size: 10.5px;">Matching Bipartito (Cap. 7.8 &amp; 8.5)</span>
+          <span class="code-tag" style="color: #34d399; font-size: 10px;">Lower Bound &amp; 2-Opt (Cap. 8)</span>
+          <span class="code-tag" style="color: #fbbf24; font-size: 10px;">Min-Max &amp; Knapsack (Cap. 4)</span>
+          <span class="code-tag" style="color: #c084fc; font-size: 10px;">Matching &amp; Prezzi Ombra (Cap. 3, 6, 7)</span>
         </div>
       </div>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 12px;">
-        <!-- CARD 1: Lower Bound & Ricerca Locale 2-Opt (Cap. 4.2 & Cap. 8.4) -->
-        <div style="background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px; padding: 11px;">
-          <div style="font-size: 12px; font-weight: 700; color: #38bdf8; margin-bottom: 6px;">
-            ① Lower Bound &amp; Ricerca Locale 2-Opt (Cap. 8.2 &amp; 8.4)
+      <div style="font-size: 11.5px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.45; background: rgba(56, 189, 248, 0.07); border-radius: 6px; padding: 7px 10px;">
+        📖 <b>Come leggere questa analisi:</b> ogni riquadro collega i numeri appena calcolati ai <b>teoremi della dispensa di Ricerca Operativa</b> e ti indica <b>quale proposta migliorativa o quale modello successivo</b> presentare al Comune o alla Direzione Operativa.
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; margin-bottom: 14px;">
+        <!-- CARD 1: Lower Bound & Ricerca Locale 2-Opt -->
+        <div style="background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 8px; padding: 11px; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div style="font-size: 12px; font-weight: 700; color: #38bdf8; margin-bottom: 6px;">
+              ① Lower Bound &amp; Ricerca Locale 2-Opt (Cap. 4.2, 8.2 &amp; 8.4)
+            </div>
+            <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
+              <div>Lower Bound Teorico ($LB$): <b style="color: #e2e8f0;">${(ro.lower_bound_total || 0).toFixed(2)} €</b> <small style="color:var(--text-muted);">(Serv: ${(ro.lb_service_cost||0).toFixed(0)}€ + Flotta: ${(ro.lb_fixed_cost||0).toFixed(0)}€ + Parità: ${(ro.lb_deadhead_cost||0).toFixed(0)}€)</small></div>
+              <div>Greedy Base &rarr; 2-Opt: <span style="text-decoration: line-through; color: #94a3b8;">${(ro.baseline_greedy_cost || 0).toFixed(2)} €</span> &rarr; <b style="color: #34d399;">${(ro.optimized_cost || 0).toFixed(2)} €</b></div>
+              <div>Risparmio 2-Opt: <b style="color: #34d399;">-${(ro.local_search_saved_eur || 0).toFixed(2)} € (-${ro.local_search_saved_pct || 0}%)</b> | Gap da $LB$: <b style="color: #fbbf24;">${ro.optimality_gap_pct || 0}%</b></div>
+            </div>
+            <div class="ro-dispensa-note">
+              <b>Concetto Dispensa:</b> il <i>Lower Bound</i> è la soglia minima insuperabile (rilassamento continuo + accoppiamento di parità sui nodi dispari del Postino Cinese). L'euristica <i>2-Opt + Programmazione Dinamica</i> elimina gli incroci e orienta il senso di marcia riducendo il <i>Gap</i> dall'ottimo teorico.
+            </div>
           </div>
-          <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.55;">
-            <div>Lower Bound Teorico ($LB$): <b style="color: #e2e8f0;">${(ro.lower_bound_total || 0).toFixed(2)} €</b> <small style="color:var(--text-muted);">(Serv: ${(ro.lb_service_cost||0).toFixed(0)}€ + Flotta: ${(ro.lb_fixed_cost||0).toFixed(0)}€ + Parità: ${(ro.lb_deadhead_cost||0).toFixed(0)}€)</small></div>
-            <div>Costo Greedy Base &rarr; 2-Opt: <span style="text-decoration: line-through; color: #94a3b8;">${(ro.baseline_greedy_cost || 0).toFixed(2)} €</span> &rarr; <b style="color: #34d399;">${(ro.optimized_cost || 0).toFixed(2)} €</b></div>
-            <div>Risparmio Ricerca Locale: <b style="color: #34d399;">-${(ro.local_search_saved_eur || 0).toFixed(2)} € (-${ro.local_search_saved_pct || 0}%)</b></div>
-            <div>Gap rispetto a $LB$ teorico: <b style="color: #fbbf24;">${ro.optimality_gap_pct || 0}%</b></div>
-          </div>
+          <div class="ro-action-hint">${hintCard1}</div>
         </div>
 
-        <!-- CARD 2: Equità Min-Max & Knapsack Peso/Volume (Cap. 4.1.1 & 4.1.5) -->
-        <div style="background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(52, 211, 153, 0.25); border-radius: 8px; padding: 11px;">
-          <div style="font-size: 12px; font-weight: 700; color: #34d399; margin-bottom: 6px;">
-            ② Equità Flotta Min-Max &amp; Peso/Volume (Cap. 4.1)
+        <!-- CARD 2: Equità Min-Max & Knapsack Peso/Volume -->
+        <div style="background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(52, 211, 153, 0.28); border-radius: 8px; padding: 11px; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div style="font-size: 12px; font-weight: 700; color: #34d399; margin-bottom: 6px;">
+              ② Equità Flotta Min-Max &amp; Peso/Volume (Cap. 4.1.1 &amp; 4.1.5)
+            </div>
+            <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
+              <div>Indice Equità tra Autisti: <b style="color: #34d399;">${eq.equity_index_pct || 0}%</b> <small style="color:var(--text-muted);">(scarto $\\sigma = ${eq.std_saturation_pct || 0}\\%$)</small></div>
+              <div>Range Saturazione Flotta: <b>${eq.min_saturation_pct || 0}%</b> (min) &ndash; <b>${eq.max_saturation_pct || 0}%</b> (max)</div>
+              <div>Densità Compattata: <b>~${densityKgM3.toFixed(0)} kg/m³</b> | Vincolo: <b style="color: ${isLightFraction ? '#f59e0b' : '#38bdf8'};">${isLightFraction ? '📦 VOLUME (m³)' : '⚖️ PESO (qt)'}</b></div>
+            </div>
+            <div class="ro-dispensa-note">
+              <b>Concetto Dispensa:</b> l'obiettivo <i>Min-Max</i> bilancia il carico massimo assegnato al singolo equipaggio evitando sperequazioni, mentre il modello <i>Knapsack Multidimensionale</i> individua se il compattatore si riempie prima per portata ponderale (qt) o per cubatura geometrica (m³).
+            </div>
           </div>
-          <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.55;">
-            <div>Indice Equità tra Autisti: <b style="color: #34d399;">${eq.equity_index_pct || 0}%</b> <small style="color:var(--text-muted);">(scarto $\\sigma = ${eq.std_saturation_pct || 0}\\%$)</small></div>
-            <div>Range Saturazione Flotta: <b>${eq.min_saturation_pct || 0}%</b> (min) &ndash; <b>${eq.max_saturation_pct || 0}%</b> (max)</div>
-            <div>Densità Cassone Compattato: <b>~${densityKgM3.toFixed(0)} kg/m³</b></div>
-            <div>Vincolo Dominante: <b style="color: ${isLightFraction ? '#f59e0b' : '#38bdf8'};">${isLightFraction ? '📦 VOLUME (m³) — frazione leggera' : '⚖️ PESO (kg) — portata cassone'}</b></div>
-          </div>
+          <div class="ro-action-hint" style="border-left-color: #34d399;">${hintCard2}</div>
         </div>
 
-        <!-- CARD 3: Accoppiamento Bipartito Multi-Giro (Cap. 7.8 & Cap. 8.5, p. 197) -->
-        <div style="background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(192, 132, 252, 0.3); border-radius: 8px; padding: 11px;">
-          <div style="font-size: 12px; font-weight: 700; color: #c084fc; margin-bottom: 6px;">
-            ③ Doppio Giro con Matching Bipartito (Cap. 8.5, p. 197)
+        <!-- CARD 3: Accoppiamento Bipartito Multi-Giro -->
+        <div style="background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(192, 132, 252, 0.32); border-radius: 8px; padding: 11px; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div style="font-size: 12px; font-weight: 700; color: #c084fc; margin-bottom: 6px;">
+              ③ Doppio Giro con Matching Bipartito (Cap. 7.8 &amp; 8.5)
+            </div>
+            <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
+              <div>Giri calcolati: <b>${bm.active_tours_count || 0}</b> &rarr; Camion fisici con scarico intermedio: <b style="color: #34d399;">${bm.physical_trucks_needed || 0} mezzi</b></div>
+              <div>Mezzi risparmiabili: <b style="color: #fbbf24;">-${bm.vehicles_saved || 0} camion</b> (<b>-${(bm.fixed_cost_saved_eur || 0).toFixed(0)} €/turno</b> | <b>~${(bm.annual_saved_eur || 0).toLocaleString()} €/anno</b>)</div>
+              ${matchedPairsHtml}
+            </div>
+            <div class="ro-dispensa-note">
+              <b>Concetto Dispensa:</b> tramite <i>Accoppiamento Massimo su Grafo Bipartito</i> $G=(A \\cup B, E)$, due giri brevi compatibili per orario e portata vengono concatenati sullo stesso automezzo fisico (1ª corsa + scarico TMB + 2ª corsa), tagliando i costi fissi d'investimento flotta.
+            </div>
           </div>
-          <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
-            <div>Giri totali: <b>${bm.active_tours_count || 0}</b> &rarr; Camion fisici con scarico intermedio: <b style="color: #34d399; font-size: 13px;">${bm.physical_trucks_needed || 0} mezzi</b></div>
-            <div>Mezzi fisici risparmiati: <b style="color: #fbbf24;">-${bm.vehicles_saved || 0} compattatori</b> (<b>-${(bm.fixed_cost_saved_eur || 0).toFixed(0)} €/turno</b> | <b>~${(bm.annual_saved_eur || 0).toLocaleString()} €/anno</b>)</div>
-            ${matchedPairsHtml}
-          </div>
+          <div class="ro-action-hint" style="border-left-color: #c084fc;">${hintCard3}</div>
         </div>
 
-        <!-- CARD 4: Prezzi Ombra, Sensibilità & CPM Slack Time (Cap. 3.5 & Cap. 6.4.1) -->
-        <div style="background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(251, 191, 36, 0.25); border-radius: 8px; padding: 11px;">
-          <div style="font-size: 12px; font-weight: 700; color: #fbbf24; margin-bottom: 6px;">
-            ④ Prezzi Ombra &amp; Margine Orario CPM (Cap. 3.5 &amp; 6.4)
+        <!-- CARD 4: Prezzi Ombra, Sensibilità & CPM Slack Time -->
+        <div style="background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(251, 191, 36, 0.28); border-radius: 8px; padding: 11px; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div style="font-size: 12px; font-weight: 700; color: #fbbf24; margin-bottom: 6px;">
+              ④ Prezzi Ombra $u_Q^*$ &amp; Margine Orario CPM (Cap. 3.5 &amp; 6.4)
+            </div>
+            <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
+              <div>Costo Specifico: <b>${((sens.marginal_cost_per_ton_eur || 0) / 10.0).toFixed(2)} €/qt</b> (${(sens.marginal_cost_per_ton_eur || 0).toFixed(1)} €/t) | Transiti: <b>${sens.deadhead_ratio_pct || 0}%</b></div>
+              <div>Prezzo Ombra Capacità ($u_Q^*$): <b style="color: #38bdf8;">${(sens.shadow_price_per_ton_capacity_eur || 0).toFixed(2)} € / ton portata</b></div>
+              <div>What-If Portata <b>+15%</b>: <b style="color: #34d399;">-${sens.plus_15pct_capacity_trucks_saved || 0} mezzi (-${(sens.plus_15pct_capacity_eur_saved || 0).toFixed(1)} €/turno)</b></div>
+              <div>Durata Media (CPM): <b>${cpm.avg_duration_min || 0} min</b> | Slack min su 5h: <b style="color: ${minSlack < 25 ? '#f87171' : '#34d399'};">${minSlack >= 0 ? '+' : ''}${Math.round(minSlack)} min</b></div>
+            </div>
+            <div class="ro-dispensa-note">
+              <b>Concetto Dispensa:</b> l'analisi di <i>Sensibilità Post-Ottimale</i> (Prezzo Ombra duale $u_Q^*$) stima il valore economico di un aumento di portata dei mezzi, mentre il <i>Metodo del Percorso Critico (CPM)</i> misura lo <i>Slack Time</i> (cuscinetto in minuti rispetto al limite normativo di 5h).
+            </div>
           </div>
-          <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.55;">
-            <div>Costo Marginale Raccolta: <b>${(sens.marginal_cost_per_ton_eur || 0).toFixed(2)} €/ton</b> | Incidenza Transiti: <b>${sens.deadhead_ratio_pct || 0}%</b></div>
-            <div>Prezzo Ombra Capacità ($u_Q^*$): <b style="color: #38bdf8;">${(sens.shadow_price_per_ton_capacity_eur || 0).toFixed(2)} € / ton portata</b></div>
-            <div>What-If Portata <b>+15%</b>: <b style="color: #34d399;">-${sens.plus_15pct_capacity_trucks_saved || 0} mezzi (-${(sens.plus_15pct_capacity_eur_saved || 0).toFixed(1)} €/turno)</b></div>
-            <div>Durata Media Giro (CPM): <b>${cpm.avg_duration_min || 0} min</b> | Slack min su 6h: <b style="color: ${(cpm.min_slack_min || 0) < 60 ? '#f87171' : '#34d399'};">+${cpm.min_slack_min || 0} min</b></div>
-          </div>
+          <div class="ro-action-hint" style="border-left-color: #fbbf24;">${hintCard4}</div>
+        </div>
+      </div>
+
+      <!-- BARRA AZIONI SUCCESSIVE: Quale ulteriore analisi / proposta portare? -->
+      <div style="background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(52, 211, 153, 0.3); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div style="font-size: 11.5px; color: #e2e8f0;">
+          <b style="color: #34d399;">🧭 Quale ulteriore analisi o proposta portare ora?</b>
+          <span style="color: #94a3b8; display: block; font-size: 10.8px;">Approfondisci lo scenario nei modelli specialistici o genera la relazione di risparmio economico annuo:</span>
+        </div>
+        <div style="display: flex; gap: 7px; flex-wrap: wrap;">
+          <button type="button" class="btn ${savedDoubleTrip > 0 ? 'btn-primary' : 'btn-secondary'} btn-sm" style="font-size: 11px; padding: 5px 10px;" onclick="switchMainTab('tab-carpif', null)" title="Simula più viaggi di scarico all'impianto TMB/Discarica per ridurre il numero di camion">
+            ♻️ Scarichi Intermedi TMB (CARPIF)${savedDoubleTrip > 0 ? ' ★ Consigliato' : ''}
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 5px 10px;" onclick="switchMainTab('tab-pcarp', null)" title="Pianifica il calendario settimanale multi-frazione (Umido, Carta, Plastica, Vetro, Secco)">
+            📅 Calendario Settimanale (PCARP)
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 5px 10px;" onclick="switchMainTab('tab-carptw', null)" title="Aggiungi fasce orarie tassative di accesso a ZTL, scuole e mercati">
+            ⏱️ Vincoli ZTL &amp; Orari (CARPTW)
+          </button>
+          <button type="button" class="btn btn-blue btn-sm" style="font-size: 11px; padding: 5px 11px; font-weight: 700;" onclick="switchMainTab('tab-roi', null)" title="Quantifica il risparmio annuo in euro, carburante ed emissioni CO2 per la relazione tecnica">
+            📊 Relazione Risparmio ROI ➔
+          </button>
         </div>
       </div>
     </div>
   `;
+}
+
+function toggleCarpVehReportExpand() {
+  State.carpReportExpanded = !State.carpReportExpanded;
+  const wrap = document.getElementById('carpVehiclesScrollWrap');
+  const btn = document.getElementById('btnToggleCarpReportScroll');
+  if (wrap) {
+    wrap.classList.toggle('expanded', !!State.carpReportExpanded);
+  }
+  if (btn) {
+    btn.innerHTML = State.carpReportExpanded ? '↕️ Vista Compatta' : '↕️ Espandi Tutte le Righe';
+  }
+}
+
+function toggleCarpVehReportCollapse() {
+  const bodyWrap = document.getElementById('carpVehReportBodyWrap');
+  const btn = document.getElementById('btnCollapseCarpReportBody');
+  if (!bodyWrap) return;
+  const isHidden = bodyWrap.style.display === 'none';
+  bodyWrap.style.display = isHidden ? 'block' : 'none';
+  if (btn) {
+    btn.innerHTML = isHidden ? '🔼 Comprimi Sezione' : '🔽 Espandi Sezione';
+  }
 }
 
 function renderCarpVehicleReport(data) {
@@ -4045,7 +4278,8 @@ function renderCarpVehicleReport(data) {
   renderCarpRoAnalytics(data);
 
   const carpVehicleColors = ['#1f77b4', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'];
-  const hideUnused = document.getElementById('chkHideUnusedCarpVehicles')?.checked || false;
+  const chkEl = document.getElementById('chkHideUnusedCarpVehicles');
+  const hideUnused = chkEl ? chkEl.checked : true;
   const densityKgM3 = getCarpCurrentCompactedDensityKgM3();
 
   const streetNameMap = {};
@@ -4059,14 +4293,34 @@ function renderCarpVehicleReport(data) {
   }
 
   const vehiclesEntries = Object.entries(data.vehicles || {});
+  const usedCount = vehiclesEntries.filter(([_, v]) => v.used).length;
+  const unusedCount = vehiclesEntries.length - usedCount;
+
+  const badgeReserve = document.getElementById('carpReserveHiddenBadge');
+  if (badgeReserve) {
+    badgeReserve.style.display = 'inline-block';
+    if (hideUnused && unusedCount > 0) {
+      badgeReserve.innerHTML = `<b style="color:#34d399;">${usedCount} attivi</b> &bull; ${unusedCount} riserve nascoste`;
+    } else {
+      badgeReserve.innerHTML = `<b style="color:#34d399;">${usedCount} attivi</b> su ${vehiclesEntries.length} mezzi`;
+    }
+  }
+
   if (vehiclesEntries.length === 0) {
-    container.innerHTML = '<div style="color:var(--text-muted); font-size:12.5px;">Nessun dato veicolo disponibile.</div>';
+    container.innerHTML = '<div style="color:var(--text-muted); font-size:12px;">Nessun dato veicolo disponibile.</div>';
     return;
   }
 
+  const shownCount = hideUnused ? usedCount : vehiclesEntries.length;
+  const btnScroll = document.getElementById('btnToggleCarpReportScroll');
+  if (btnScroll) {
+    btnScroll.style.display = shownCount > 4 ? 'inline-flex' : 'none';
+    btnScroll.innerHTML = State.carpReportExpanded ? '↕️ Vista Compatta' : `↕️ Espandi Tutte (${shownCount})`;
+  }
+
   const tableWrap = document.createElement('div');
-  tableWrap.className = 'table-responsive';
-  tableWrap.style.cssText = 'border: 1px solid var(--border-color); border-radius: 8px; overflow-x: auto;';
+  tableWrap.id = 'carpVehiclesScrollWrap';
+  tableWrap.className = 'carp-compact-scroll' + (State.carpReportExpanded ? ' expanded' : '');
 
   let rowsHtml = '';
   vehiclesEntries.forEach(([vName, vInfo], idx) => {
@@ -4088,7 +4342,7 @@ function renderCarpVehicleReport(data) {
     const volSatPct = volCapM3 > 0 ? Math.min(130, Math.round((volUsedM3 / volCapM3) * 1000) / 10) : 0.0;
     const isVolBinding = volSatPct > parseFloat(satPct);
 
-    // Calcolo km percorsi e carico di lavoro qt/km (Punto 4)
+    // Calcolo km percorsi e carico di lavoro qt/km
     const serviceMoves = movements.filter(m => m.type === 'SERVIZIO');
     const transitMoves = movements.filter(m => m.type === 'TRANSITO');
     const servCostMove = serviceMoves.reduce((acc, m) => acc + (parseFloat(m.cost) || 0), 0);
@@ -4102,7 +4356,7 @@ function renderCarpVehicleReport(data) {
     vInfo.workload_qt_per_km_person = workloadPerson;
     vInfo.crew_size = crewSize;
 
-    // Calcolo Durata & Slack Time CPM con Limite 5 Ore = 300 min (Cap. 6.4.1 & D.Lgs. 81/08)
+    // Calcolo Durata & Slack Time CPM con Limite 5 Ore = 300 min
     const durMin = vInfo.shift_duration_min || 0;
     const slackMin = vInfo.slack_min !== undefined ? vInfo.slack_min : (300 - durMin);
     const durHours = Math.floor(durMin / 60);
@@ -4113,13 +4367,13 @@ function renderCarpVehicleReport(data) {
     let cpmBadgeHtml = '<span style="color:var(--text-muted);">—</span>';
     if (vInfo.used) {
       if (!isCompliant5h || cpmStatus === 'SUPERAMENTO_5H') {
-        cpmBadgeHtml = `<span class="code-tag" style="color:#f87171; border-color:rgba(248,113,113,0.5); font-size:10px; font-weight:700;">🔴 ECCEDE 5H (+${Math.round(durMin - 300)}m)</span>`;
+        cpmBadgeHtml = `<span style="color:#f87171; font-size:10px; font-weight:700;">🔴 +${Math.round(durMin - 300)}m</span>`;
       } else if (cpmStatus === 'CRITICO' || slackMin < 25) {
-        cpmBadgeHtml = `<span class="code-tag" style="color:#f87171; border-color:rgba(248,113,113,0.4); font-size:10px;" title="Saturazione o durata prossima al limite del giro">🔴 CRITICO (Slack +${Math.round(slackMin)}m)</span>`;
+        cpmBadgeHtml = `<span style="color:#f87171; font-size:10px;" title="Margine ridotto">🔴 +${Math.round(slackMin)}m</span>`;
       } else if (cpmStatus === 'ATTENZIONE' || slackMin < 50) {
-        cpmBadgeHtml = `<span class="code-tag" style="color:#fbbf24; border-color:rgba(251,191,36,0.4); font-size:10px;">🟡 ATTENZIONE (Slack +${Math.round(slackMin)}m)</span>`;
+        cpmBadgeHtml = `<span style="color:#fbbf24; font-size:10px;">🟡 +${Math.round(slackMin)}m</span>`;
       } else {
-        cpmBadgeHtml = `<span class="code-tag" style="color:#34d399; border-color:rgba(52,211,153,0.4); font-size:10px;">🟢 AMPIO (Slack +${Math.round(slackMin)}m)</span>`;
+        cpmBadgeHtml = `<span style="color:#34d399; font-size:10px;">🟢 +${Math.round(slackMin)}m</span>`;
       }
     }
 
@@ -4133,16 +4387,16 @@ function renderCarpVehicleReport(data) {
         const dirInfo = (typeof calculateMoveDirection === 'function') ? calculateMoveDirection(m.u, m.v) : { cardinal: 'Avanti ➔' };
         if (m.type === 'SERVIZIO') {
           movesHtml += `
-            <div style="font-size: 11.5px; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; justify-content: space-between; align-items: center;">
-              <span><b style="color: #34d399;">Tappa ${mIdx + 1}. [RACCOLTA]</b> <b>${sName}</b> &bull; <span style="color:#38bdf8; font-weight:600;">Direzione: ${dirInfo.cardinal}</span></span>
-              <span style="color: var(--text-secondary);"><b style="color:#34d399;">${(m.demand_kg / 100.0).toFixed(1)} qt</b> | Costo: ${parseFloat(m.cost).toFixed(1)} €</span>
+            <div style="font-size: 11px; padding: 4px 7px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
+              <span><b style="color: #34d399;">${mIdx + 1}. [RACCOLTA]</b> <b>${sName}</b> &bull; <span style="color:#38bdf8;">${dirInfo.cardinal}</span></span>
+              <span style="color: var(--text-secondary);"><b style="color:#34d399;">${(m.demand_kg / 100.0).toFixed(1)} qt</b> | ${parseFloat(m.cost).toFixed(1)} €</span>
             </div>
           `;
         } else {
           movesHtml += `
-            <div style="font-size: 11.5px; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; justify-content: space-between; align-items: center; color: var(--text-muted);">
-              <span><b style="color: #fbbf24;">Tappa ${mIdx + 1}. [TRANSITO]</b> <b>${sName}</b> &bull; <span style="color:#cbd5e1;">Direzione: ${dirInfo.cardinal}</span> ${m.times > 1 ? `(${m.times}x collegamento)` : '(collegamento)'}</span>
-              <span>Costo: ${parseFloat(m.cost).toFixed(1)} €</span>
+            <div style="font-size: 11px; padding: 4px 7px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; color: var(--text-muted);">
+              <span><b style="color: #fbbf24;">${mIdx + 1}. [TRANSITO]</b> ${sName} &bull; ${dirInfo.cardinal} ${m.times > 1 ? `(${m.times}x)` : ''}</span>
+              <span>${parseFloat(m.cost).toFixed(1)} €</span>
             </div>
           `;
         }
@@ -4150,83 +4404,75 @@ function renderCarpVehicleReport(data) {
     }
 
     rowsHtml += `
-      <tr style="${vInfo.used ? '' : 'opacity: 0.55;'}">
+      <tr style="${vInfo.used ? '' : 'opacity: 0.52;'}">
         <td>
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: ${color};"></span>
-            <b style="color: ${vInfo.used ? color : 'var(--text-muted)'}; font-size: 13px;">🚛 ${vName}</b>
+          <div style="display: flex; align-items: center; gap: 6px; white-space: nowrap;">
+            <span style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: ${color};"></span>
+            <b style="color: ${vInfo.used ? color : 'var(--text-muted)'}; font-size: 12px;">🚛 ${vName}</b>
           </div>
         </td>
         <td>
-          <span class="code-tag" style="color: ${vInfo.used ? '#34d399' : '#94a3b8'}; border-color: ${vInfo.used ? 'rgba(52,211,153,0.35)' : 'rgba(148,163,184,0.25)'}; font-size: 10.5px;">
+          <span class="code-tag" style="color: ${vInfo.used ? '#34d399' : '#94a3b8'}; border-color: ${vInfo.used ? 'rgba(52,211,153,0.35)' : 'rgba(148,163,184,0.25)'}; font-size: 9.5px; padding: 1px 5px;">
             ${vInfo.used ? 'ATTIVO' : 'RISERVA'}
           </span>
         </td>
-        <td>
-          <b>${collectedQt} qt</b>
-          <br><small style="color: var(--text-muted); font-size: 10.5px;">su ${(capacity / 100.0).toFixed(1)} qt max</small>
+        <td style="white-space: nowrap;">
+          <b>${collectedQt}</b> <span style="color: var(--text-muted); font-size: 10.5px;">/ ${(capacity / 100.0).toFixed(0)} qt</span>
         </td>
-        <td style="min-width: 140px;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <div style="flex: 1; background: #17243c; height: 8px; border-radius: 4px; overflow: hidden;">
+        <td style="min-width: 110px;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <div style="flex: 1; background: #17243c; height: 6px; border-radius: 3px; overflow: hidden;">
               <div style="background: ${color}; height: 100%; width: ${Math.min(parseFloat(satPct), 100)}%;"></div>
             </div>
-            <b style="font-size: 12px; min-width: 42px; text-align: right;">${satPct}%</b>
+            <b style="font-size: 11px; min-width: 36px; text-align: right;">${satPct}%</b>
           </div>
         </td>
-        <td>
+        <td style="white-space: nowrap;">
           ${vInfo.used ? `
-            <b style="color: #38bdf8; font-size: 12.5px;">${workloadQtKm.toFixed(2)} qt/km</b>
-            <br><small style="color: #34d399; font-size: 10.5px;">${workloadPerson.toFixed(2)} qt/km/op</small>
-            <span class="code-tag" style="font-size: 9px; cursor: pointer; margin-left: 2px;" onclick="toggleCarpCrewSize('${vName}')" title="Clicca per passare da 1 a 2 operatori">👥 ${crewSize} op</span>
+            <b style="color: #38bdf8;">${workloadQtKm.toFixed(2)}</b> <small style="color: var(--text-muted);">(${workloadPerson.toFixed(1)}/op)</small>
+            <span class="code-tag" style="font-size: 9px; cursor: pointer; padding: 0 4px;" onclick="toggleCarpCrewSize('${vName}')" title="Clicca per cambiare tra 1 e 2 operatori">👥${crewSize}</span>
           ` : '<span style="color:var(--text-muted);">—</span>'}
         </td>
-        <td>
+        <td style="white-space: nowrap;">
           ${vInfo.used ? `
-            <b>⏱️ ${durFormatted}</b> <span style="font-size: 10px; color: ${isCompliant5h ? '#34d399' : '#f87171'};">/ 5h 00m</span>
-            <div style="background: #17243c; height: 6px; border-radius: 3px; overflow: hidden; margin: 3px 0 2px;">
-              <div style="background: ${durMin > 300 ? '#ef4444' : (durMin > 240 ? '#f59e0b' : '#10b981')}; height: 100%; width: ${Math.min(100, Math.round((durMin / 300) * 100))}%;"></div>
-            </div>
-            ${cpmBadgeHtml}
+            <b>${durFormatted}</b> ${cpmBadgeHtml}
           ` : '<span style="color:var(--text-muted);">—</span>'}
         </td>
-        <td>
+        <td style="white-space: nowrap;">
           ${vInfo.used ? `
-            <b>${volUsedM3.toFixed(1)} / ${volCapM3.toFixed(0)} m³</b> <span style="color:${volSatPct > 95 ? '#f87171' : '#38bdf8'};">(${volSatPct.toFixed(0)}%)</span>
-            <br><small style="color: ${isVolBinding ? '#f59e0b' : 'var(--text-muted)'}; font-size: 10px;">Vincolo: <b>${isVolBinding ? '📦 VOLUME' : '⚖️ PESO'}</b></small>
+            <span>${volUsedM3.toFixed(1)}/${volCapM3.toFixed(0)} m³</span> <small style="color: ${isVolBinding ? '#f59e0b' : '#38bdf8'}; font-weight:700;">(${isVolBinding ? 'VOL' : 'PESO'})</small>
           ` : '<span style="color:var(--text-muted);">—</span>'}
         </td>
-        <td>
-          <span style="color: #34d399; font-weight: 700;">✅ ${serviceMoves.length} vie</span>
-          <br><span style="color: #fbbf24; font-size: 11px;">🔄 ${transitCount} transiti (${distKm.toFixed(1)} km)</span>
+        <td style="white-space: nowrap;">
+          <span style="color: #34d399; font-weight: 700;">${serviceMoves.length} vie</span> <span style="color: #94a3b8; font-size: 10.5px;">&bull; ${transitCount} tr. (${distKm.toFixed(1)} km)</span>
         </td>
-        <td style="font-size: 11.5px; color: var(--text-secondary);">
-          ${vInfo.used ? `${fixedCost.toFixed(0)} € + ${opCost.toFixed(1)} €` : `<span style="color:#34d399;">Risparmiato (-${fixedCost.toFixed(0)} €)</span>`}
+        <td style="white-space: nowrap; color: var(--text-secondary);">
+          ${vInfo.used ? `${fixedCost.toFixed(0)}+${opCost.toFixed(0)} €` : `<span style="color:#34d399;">-${fixedCost.toFixed(0)} €</span>`}
         </td>
-        <td>
-          <b style="color: #38bdf8; font-size: 13px;">${totalCost.toFixed(2)} €</b>
+        <td style="white-space: nowrap;">
+          <b style="color: #38bdf8; font-size: 12px;">${totalCost.toFixed(1)} €</b>
         </td>
-        <td style="text-align: center;">
+        <td style="text-align: center; white-space: nowrap;">
           ${vInfo.used ? `
-            <div style="display: flex; gap: 4px; justify-content: center; align-items: center;">
-              <button type="button" class="btn btn-primary btn-sm" style="font-size: 11px; padding: 4px 8px; background: rgba(56,189,248,0.2); border-color:#38bdf8; color:#38bdf8; font-weight:700;" onclick="openCarpDriverSheet('${vName}')" title="Apri Foglio di Viaggio Autista con sequenza vie e direzioni">
-                📋 Foglio Autista
+            <div style="display: inline-flex; gap: 4px; align-items: center;">
+              <button type="button" class="btn btn-primary btn-sm" style="font-size: 10.5px; padding: 2px 7px; background: rgba(56,189,248,0.2); border-color:#38bdf8; color:#38bdf8; font-weight:700;" onclick="openCarpDriverSheet('${vName}')" title="Apri Foglio di Viaggio stampabile per l'Autista">
+                📋 Autista
               </button>
-              <button type="button" class="btn btn-secondary btn-sm" data-count="${serviceMoves.length}" style="font-size: 11px; padding: 4px 7px;" onclick="toggleCarpVehicleMovesRow('${detailRowId}', this)">
-                🔍 Dettaglio
+              <button type="button" class="btn btn-secondary btn-sm" data-count="${serviceMoves.length}" style="font-size: 10.5px; padding: 2px 6px;" onclick="toggleCarpVehicleMovesRow('${detailRowId}', this)" title="Mostra/nascondi l'elenco rapido delle tappe">
+                🔍 Tappe
               </button>
             </div>
           ` : '<span style="color: var(--text-muted);">—</span>'}
         </td>
       </tr>
       ${vInfo.used ? `
-      <tr id="${detailRowId}" style="display: none; background: rgba(2, 6, 23, 0.75);">
-        <td colspan="11" style="padding: 10px 14px;">
-          <div style="font-size: 12px; font-weight: 700; color: ${color}; margin-bottom: 6px; display: flex; justify-content: space-between;">
-            <span>🗺️ Foglio di Marcia Sequenziale — ${vName} (${serviceMoves.length} tratte servite, ${transitCount} transiti a vuoto, ${distKm.toFixed(1)} km)</span>
-            <span style="color: var(--text-muted); font-weight: 400;">Totale raccolto: <b>${collectedQt} qt</b> | Carico specifico: ${workloadQtKm.toFixed(2)} qt/km | Durata: ${durFormatted}</span>
+      <tr id="${detailRowId}" style="display: none; background: rgba(2, 6, 23, 0.82);">
+        <td colspan="11" style="padding: 8px 12px !important;">
+          <div style="font-size: 11px; font-weight: 700; color: ${color}; margin-bottom: 5px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+            <span>🗺️ Sequenza Tappe — ${vName} (${serviceMoves.length} vie servite, ${transitCount} transiti, ${distKm.toFixed(1)} km)</span>
+            <span style="color: var(--text-muted); font-weight: 400;">Carico: <b>${collectedQt} qt</b> | Durata: <b>${durFormatted}</b></span>
           </div>
-          <div style="max-height: 220px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; background: rgba(9, 15, 29, 0.9); padding: 4px;">
+          <div style="max-height: 170px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 5px; background: rgba(9, 15, 29, 0.9); padding: 3px;">
             ${movesHtml}
           </div>
         </td>
@@ -4236,20 +4482,20 @@ function renderCarpVehicleReport(data) {
   });
 
   tableWrap.innerHTML = `
-    <table class="opt-table" style="font-size: 12px;">
+    <table class="opt-table carp-compact-table" style="width: 100%;">
       <thead>
-        <tr style="background: rgba(56, 189, 248, 0.12);">
-          <th>Compattatore</th>
+        <tr>
+          <th>Mezzo</th>
           <th>Stato</th>
-          <th>Rifiuti Caricati</th>
-          <th>Saturazione Peso</th>
-          <th>Carico Lavoro (qt/km)</th>
-          <th>Tempo Totale (Max 5h)</th>
-          <th>Volume &amp; Vincolo (Cap. 4.1)</th>
-          <th>Tratte &amp; Transiti</th>
-          <th>Costo Fisso + Op.</th>
-          <th>Totale Mezzo</th>
-          <th style="text-align: center;">Foglio di Marcia</th>
+          <th>Carico (qt)</th>
+          <th>Saturaz.</th>
+          <th>qt/km (Op.)</th>
+          <th>Durata / Slack</th>
+          <th>Volume / Vinc.</th>
+          <th>Percorso</th>
+          <th>Fisso+Op.</th>
+          <th>Totale</th>
+          <th style="text-align: center;">Foglio Marcia</th>
         </tr>
       </thead>
       <tbody>
@@ -8558,23 +8804,27 @@ function saveStreetFromMapPopup(streetId) {
 function toggleCarpMapFullscreen() {
   const card = document.getElementById('carpMapCard');
   const btn = document.getElementById('btnCarpMapFullscreen');
+  const exitOverlayBtn = document.getElementById('btnCarpMapExitFsOverlay');
   if (!card) return;
 
   const isFs = card.classList.toggle('carp-map-fullscreen');
   if (btn) {
     if (isFs) {
-      btn.innerHTML = '✕ Riduci a Finestra';
-      btn.style.background = 'rgba(239, 68, 68, 0.2)';
+      btn.innerHTML = '⎋ [ESC] Miniatura';
+      btn.style.background = 'rgba(239, 68, 68, 0.22)';
       btn.style.borderColor = '#ef4444';
-      btn.style.color = '#f87171';
-      btn.title = 'Torna alla visualizzazione normale del portale (o premi ESC)';
+      btn.style.color = '#fca5a5';
+      btn.title = 'Ripristina la mappa in miniatura nella pagina (oppure premi ESC)';
     } else {
       btn.innerHTML = '⛶ Schermo Intero';
       btn.style.background = 'rgba(56, 189, 248, 0.15)';
       btn.style.borderColor = '#38bdf8';
       btn.style.color = '#38bdf8';
-      btn.title = 'Espandi la mappa interattiva a schermo intero mantenendo tutti i controlli (Aggiungi/Togli Vie, Risolvi Flotta)';
+      btn.title = 'Espandi la mappa interattiva a schermo intero mantenendo tutti i controlli';
     }
+  }
+  if (exitOverlayBtn) {
+    exitOverlayBtn.style.display = isFs ? 'inline-flex' : 'none';
   }
 
   // Forza ricalcolo dimensioni viewport Leaflet
@@ -8592,6 +8842,8 @@ window.toggleCarpMapFullscreen = toggleCarpMapFullscreen;
 // Supporto tasto ESC per ridurre schermo intero mappa CARP
 document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape' || e.key === 'Esc') {
+    const faqModal = document.getElementById('modalFaqHelpPrompt');
+    if (faqModal && faqModal.style.display === 'flex') return; // Lascia prima chiudere il modal guida
     const card = document.getElementById('carpMapCard');
     if (card && card.classList.contains('carp-map-fullscreen')) {
       toggleCarpMapFullscreen();
@@ -9721,6 +9973,21 @@ async function deleteScenarioById(id, name) {
 // =========================================================================
 
 const FAQ_HELP_TOPICS = {
+  'carp-model-intro': {
+    title: 'Modello CARP — Guida al Flusso Operativo',
+    subtitle: 'Come costruire il piano ottimo in 5 passaggi logici',
+    faqId: 'faq-cvrp-vs-carp',
+    text: `
+      <b>Perché usare il modello CARP (Capacitated Arc Routing Problem):</b><br>
+      • A differenza delle consegne per singolo cliente (CVRP), nella raccolta porta a porta e nello spazzamento il servizio avviene <b>lungo le intere vie</b> (archi del grafo).<br>
+      • <b>Flusso consigliato:</b><br>
+      &nbsp;&nbsp;1️⃣ Importa la mappa reale da OpenStreetMap e verifica la <b>Sede/Cantiere</b>;<br>
+      &nbsp;&nbsp;2️⃣ Scegli la frazione del giro (<code>kg/m</code> per singolo passaggio) oppure inserisci lo <b>Storico Pesate Aziendali</b>;<br>
+      &nbsp;&nbsp;3️⃣ Scegli se coprire tutto il comune o suddividerlo in <b>più giornate/zone</b>;<br>
+      &nbsp;&nbsp;4️⃣ Controlla vie e flotta mezzi e premi <b>⚡ Risolvi &amp; Aggiorna Mappa GIS</b>;<br>
+      &nbsp;&nbsp;5️⃣ Consulta Mappa, Fogli di Marcia e <b>Analisi Avanzata RO</b> per decidere eventuali proposte successive.
+    `
+  },
   'login-scenarios': {
     title: 'Autenticazione & Salvataggio Scenari',
     subtitle: 'Gestione Multi-Utente e Configurazioni Personali',
@@ -9729,86 +9996,255 @@ const FAQ_HELP_TOPICS = {
       <b>Salvataggio Cloud & Spazio di Lavoro Privato:</b><br>
       • Effettuando il login con il tuo account, tutte le tue mappe stradali, le flotte di compattatori e le impostazioni del cantiere vengono salvate in modo isolato e protetto sul database centrale.<br>
       • Puoi salvare infiniti scenari con nomi personalizzati (es. <i>"Tarzo Umido Lunedì"</i>, <i>"Conegliano Centro"</i>) e richiamarli istantaneamente con un click.<br>
-      • Ogni scenario memorizza la rete viaria reale, le domande in kg personalizzate e gli itinerari calcolati.
+      • Ogni scenario memorizza la rete viaria reale, le domande in quintali personalizzate e gli itinerari calcolati.
+    `
+  },
+  'carp-depot': {
+    title: 'Base Operativa / Cantiere Deposito (Nodo 0)',
+    subtitle: 'Punto di Partenza/Rientro Mezzi e Raccordo Viario R0',
+    faqId: 'faq-nodes-explained',
+    text: `
+      <b>Ruolo del Cantiere Deposito nel Calcolo:</b><br>
+      • Indica la sede operativa o l'impianto da cui i compattatori escono a inizio turno e a cui rientrano a fine giro.<br>
+      • Matematicamente corrisponde al <b>Nodo 0</b> del grafo.<br>
+      • Se il cantiere si trova fuori dal perimetro del comune, il sistema calcola tramite OSRM il tratto stradale reale di collegamento (<b>Raccordo R0</b>, domanda 0 qt, solo tempo e costo di trasferimento).
     `
   },
   'nodes-explained': {
-    title: 'Cosa sono i Nodi nella Rete Stradale?',
-    subtitle: 'Nodi (Incroci) vs Archi (Vie di Raccolta)',
+    title: 'Cosa sono i Nodi (u ↔ v) nella Tabella Strade?',
+    subtitle: 'Incroci Stradali vs Tratte di Raccolta',
     faqId: 'faq-nodes-explained',
     text: `
-      <b>Incroci e Topologia Stradale (CARP):</b><br>
-      • Nei modelli di raccolta rifiuti porta a porta (CARP), <b>i Nodi rappresentano gli INCROCI o i punti di svolta</b> della viabilità comunale reale (ciascuno con coordinate GPS).<br>
-      • Le <b>Vie</b> (archi compresi tra il nodo <i>u</i> e il nodo <i>v</i>) sono invece i tratti stradali effettivi dove si effettua la raccolta dei rifiuti.<br>
-      • Il <b>Nodo 0</b> identifica convenzionalmente la <b>Sede Aziendale / Cantiere Deposito</b> da cui i mezzi partono e a cui rientrano.<br>
-      • <i>Nota per l'autista:</i> non occorre memorizzare i numeri dei nodi! Lo stradario operativo riporta chiaramente il nome della via e la sequenza cronologica di percorrenza.
+      <b>Incroci e Continuità del Percorso:</b><br>
+      • Ogni riga della tabella è una via compresa tra due incroci stradali numerati (nodo iniziale <i>u</i> e nodo finale <i>v</i>, ciascuno dotato di coordinate GPS reali).<br>
+      • I numeri dei nodi garantiscono al solutore la <b>continuità fisica di guida</b>: terminata una strada sull'incrocio <i>v</i>, il mezzo può proseguire solo su vie adiacenti a <i>v</i>.<br>
+      • <i>Nota per l'autista:</i> nel <b>Foglio di Viaggio</b> compaiono direttamente i nomi delle vie in ordine di guida e le direzioni cardinali.
     `
   },
   'osm-import': {
     title: 'Importazione Rete da OpenStreetMap',
-    subtitle: 'Download Stradario Reale e Cantiere Operativo',
+    subtitle: 'Download Stradario Reale e Classificazione Automatica Vie',
     faqId: 'faq-osm-import',
     text: `
       <b>Download Automatico GIS da OpenStreetMap:</b><br>
-      • Puoi inserire il nome di un singolo comune o più zone congiunte (es. <i>"Tarzo e Corbanese"</i>) per scaricare istantaneamente la rete viaria carrabile continua.<br>
-      • Indicando l'indirizzo o le coordinate del cantiere, il sistema calcola il percorso reale di innesto (<b>R0</b>) con zero rifiuti e solo costo di transito.<br>
-      • Vengono automaticamente escluse le tratte non carrabili (marciapiedi, scalinate, sentieri pedonali).
+      • Inserisci il nome di uno o più comuni/frazioni (es. <i>"Conegliano"</i> oppure <i>"Tarzo e Corbanese"</i>) per scaricare la rete stradale carrabile continua.<br>
+      • Le vie vengono classificate automaticamente (Residenziale Alta Densità +40%, Residenziale Standard, Commerciale +20%, Periferica -30%, Superstrade solo transito 0 qt).<br>
+      • Vengono escluse automaticamente scalinate, piste ciclabili e sentieri pedonali non transitabili dai compattatori.
+    `
+  },
+  'carp-fractions-kgm': {
+    title: 'Coefficienti Frazioni (kg/m): A Quale Consumo Si Riferiscono?',
+    subtitle: 'Carico Specifico per SINGOLO PASSAGGIO / TURNO di Raccolta',
+    faqId: 'faq-linear-density',
+    text: `
+      <b>Riferimento Temporale Esatto dei Coefficienti <code>kg/m</code>:</b><br>
+      • Ogni coefficiente <b>kg/m</b> esprime i chilogrammi di rifiuto presenti per metro di strada <b>nel SINGOLO GIORNO / PASSAGGIO DI RACCOLTA</b> (e <u>non</u> il consumo mensile o annuo!).<br>
+      • I valori standard FAQ riflettono già il rifiuto accumulato tra due passaggi consecutivi secondo i calendari porta a porta italiani:<br>
+      &nbsp;&nbsp;– <b>🥑 Umido (0,80–1,10 kg/m):</b> accumulo di 3–4 giorni (ritiro <i>bisettimanale</i>, 2x/sett);<br>
+      &nbsp;&nbsp;– <b>📦 Carta (0,70–1,40 kg/m) &amp; 🧴 Plastica (0,25–0,40 kg/m):</b> accumulo di 7 giorni (ritiro <i>settimanale</i>);<br>
+      &nbsp;&nbsp;– <b>🍾 Vetro (0,60–1,00 kg/m):</b> accumulo di 14 giorni (ritiro <i>quindicinale</i>);<br>
+      &nbsp;&nbsp;– <b>🗑️ Secco PAYT (0,20–0,35 kg/m):</b> accumulo di 14–21 giorni (tariffa puntuale).<br>
+      • Selezionando più caselle contemporaneamente simuli un giro congiunto (es. mezzo bivasca).
+    `
+  },
+  'carp-historical-calibration': {
+    title: 'Importazione & Calibrazione da Storico Pesate Aziendali',
+    subtitle: 'Conversione Automatica da Singolo Turno, Settimana, Mese o Anno (MUD)',
+    faqId: 'faq-linear-density',
+    text: `
+      <b>Come funziona la Calibrazione Storica nel Codice:</b><br>
+      • Il motore matematico CARP dimensiona i compattatori per <b>un singolo turno operativo di raccolta</b>.<br>
+      • Puoi inserire il dato reale aziendale in <b>quintali (qt)</b> o <b>kg</b> scegliendo l'intervallo a cui si riferisce:<br>
+      &nbsp;&nbsp;– <b>🎯 Singolo Giro / Giorno (1:1):</b> usa direttamente la bolla di pesata di fine turno;<br>
+      &nbsp;&nbsp;– <b>📅 Settimanale:</b> divide il totale settimanale per i giri/settimana (es. ÷2 per bisettimanale, ÷1 per settimanale);<br>
+      &nbsp;&nbsp;– <b>🗓️ Mensile:</b> divide il totale mensile per i giri medi del mese (es. ÷4,33 per settimanale, ÷8,67 per bisettimanale);<br>
+      &nbsp;&nbsp;– <b>📊 Annuale (MUD / FIR):</b> divide il totale annuo per i passaggi/anno (es. ÷52 settimanale, ÷104 bisettimanale, ÷26 quindicinale).<br>
+      • La quota del singolo turno viene distribuita proporzionalmente alla lunghezza di tutte le vie non bloccate manualmente.
+    `
+  },
+  'carp-sector-crop': {
+    title: '3A. Perimetro Mappa (Ritaglio Geografico)',
+    subtitle: 'Differenza tra Copertura 100% Comune e Ritaglio Quartiere Pilota',
+    faqId: 'faq-osm-import',
+    text: `
+      <b>Quando usare il Ritaglio Perimetro Mappa (3A):</b><br>
+      • Selezionando <b>🌐 Tutto il Comune (100% delle vie)</b> mantieni l'intero territorio comunale.<br>
+      • Selezionando invece <b>30, 45, 60, 80 o 120 vie</b>, il sistema <b>ritaglia solo il nucleo urbano più vicino al deposito</b> ed <u>esclude</u> le strade esterne.<br>
+      • <i>Attenzione:</i> usa questa opzione solo per test rapidi su un singolo quartiere. Se invece vuoi servire <b>tutto il comune</b> dividendolo su più giorni della settimana, lascia qui il 100% e usa il riquadro verde <b>3B. Zonizzazione in Più Giorni</b>!
+    `
+  },
+  'carp-days-split': {
+    title: '3B. Zonizzazione in Più Giorni (Copertura 100%)',
+    subtitle: 'Come dividere l\'intero comune in turni giornalieri senza escludere vie',
+    faqId: 'faq-osm-import',
+    text: `
+      <b>Come funziona la Divisione Multi-Giorno (3B):</b><br>
+      • A differenza del ritaglio (3A), questa funzione <b>conserva il 100% delle vie</b> e le suddivide in spicchi geografici contigui attorno al deposito (da 2 a 6 zone) aventi <b>lo stesso peso di rifiuti (qt)</b>.<br>
+      • <b>Procedura in 2 click:</b><br>
+      &nbsp;&nbsp;1. Scegli il numero di giorni (es. <i>3 Giorni</i> o <i>5 Giorni Lun–Ven</i>): viene attivata subito la <b>Zona Giorno 1</b>;<br>
+      &nbsp;&nbsp;2. Premi <b>⚡ Risolvi</b> per calcolare i giri dei camion per il Giorno 1, poi clicca su <b>📅 Giorno 2</b>, <b>📅 Giorno 3</b>... per risolvere le altre zone con la stessa flotta!
+    `
+  },
+  'carp-street-demand-qt': {
+    title: 'Domanda Rifiuti per Tratta Stradale (Quintali)',
+    subtitle: 'Calcolo per Zona Urbanistica e Modifica Puntuale Bloccata',
+    faqId: 'faq-linear-density',
+    text: `
+      <b>Domanda espressa in Quintali (<code>1 qt = 100 kg</code>):</b><br>
+      • Per ogni via, il carico è calcolato come: <code>Lunghezza (m) × Coeff. Giro (kg/m) × Moltiplicatore Zona ÷ 100</code>.<br>
+      • <b>Moltiplicatori Zona:</b> Residenziale Alto Carico <b>+40%</b>, Commerciale <b>+20%</b>, Residenziale Standard <b>100%</b>, Periferica/Rurale <b>-30%</b>, Solo Transito <b>0 qt</b>.<br>
+      • Se modifichi a mano i quintali di una via, la riga viene protetta con lucchetto (🔒) così eventuali ricalcoli globali non sovrascrivono il tuo dato puntuale.
     `
   },
   'fleet-config': {
     title: 'Configurazione Flotta Compattatori',
-    subtitle: 'Portata Utile (kg), Costo Fisso e Costo al Km',
+    subtitle: 'Portata Utile (qt), Operatori e Costi Operativi',
     faqId: 'faq-fleet-config',
     text: `
       <b>Capacità e Costi Operativi dei Mezzi:</b><br>
-      • <b>Portata Max (kg):</b> carico utile massimo prima del rientro obbligatorio in discarica o impianto TMB.<br>
-      • <b>Costo Fisso (€):</b> costo di ingaggio giornaliero del mezzo e retribuzione dell'autista/equipaggio. Spinge il solutore a minimizzare il numero di camion usati.<br>
-      • <b>Costo al Km (€/km):</b> carburante e usura del veicolo. Spinge il solutore a compattare le tratte e tagliare i chilometri a vuoto.
+      • <b>Portata Max (qt):</b> carico utile massimo in quintali (es. 45 qt = 4.500 kg) prima dello scarico.<br>
+      • <b>Costo Fisso (€):</b> costo giornaliero di attivazione del mezzo + turno equipaggio; spinge il solutore a usare il minor numero possibile di camion.<br>
+      • <b>Costo al Km (€/km):</b> carburante, pneumatici e manutenzione; spinge il solutore a minimizzare i transiti a vuoto.
+    `
+  },
+  'fleet-capacity-qt': {
+    title: 'Portata Utile Massima dei Mezzi (qt)',
+    subtitle: 'Vincolo di Capacità Ponderale in Quintali (1 qt = 100 kg)',
+    faqId: 'faq-fleet-config',
+    text: `
+      <b>Come impostare la Portata (qt):</b><br>
+      • Indica il peso netto massimo caricabile nel cassone nel singolo giro (es. <b>18 qt</b> vasca satellite, <b>45–60 qt</b> compattatore medio 2 assi, <b>90–120 qt</b> compattatore pesante 3 assi).<br>
+      • Puoi selezionare più righe con le caselle a sinistra per modificare la portata di tutta la flotta in un solo click.<br>
+      • La somma delle portate deve superare la domanda della zona attiva (vedi barra di controllo sotto la tabella).
+    `
+  },
+  'fleet-crew-costs': {
+    title: 'Equipaggio a Bordo (Operatori) & Parametri di Costo',
+    subtitle: 'Impatto su Costo Fisso Giornaliero e Produttività per Persona',
+    faqId: 'faq-fleet-config',
+    text: `
+      <b>Operatori e Voci Economiche del Compattatore:</b><br>
+      • <b>Operatori (1 o 2+ op.):</b> definisce se il mezzo opera a <i>mono-operatore</i> (solo autista) o con <i>autista + agevolatore/i</i>.<br>
+      • Modificando <b>Op. (€/h)</b> o <b>Mezzo (€/g)</b>, il <b>Costo Fisso (€)</b> di uscita del turno viene aggiornato automaticamente.<br>
+      • Il numero di operatori incide direttamente anche sul KPI ergonomico <b>Carico Lavoro per persona (qt/km/op)</b> nella dashboard risultati.
     `
   },
   'linear-density': {
-    title: 'Densità Lineare Rifiuti (kg/m)',
+    title: 'Densità Lineare Rifiuti (kg/m per Passaggio)',
     subtitle: 'Stima del Carico Rifiuti per Metro di Carreggiata',
     faqId: 'faq-linear-density',
     text: `
       <b>Generazione Rifiuti & Stime di Carico:</b><br>
-      • Il carico di ciascuna via viene stimato moltiplicando la lunghezza della strada per la <b>densità lineare (kg/m)</b> specifica della frazione del giorno.<br>
-      • Valori tipici di riferimento: Umido/Organico ~0.8-1.1 kg/m; Carta ~0.7-1.4 kg/m; Plastica ~0.25-0.4 kg/m; Secco a tariffa puntuale ~0.2-0.35 kg/m.<br>
-      • Puoi sempre sovrascrivere direttamente i kg di qualsiasi via o riproporzionare l'intero giro dal totale pesato a fine turno.
+      • Il carico di ciascuna via nel singolo giro è pari a <code>Lunghezza (m) × Densità Lineare (kg/m) × Moltiplicatore Zona</code>.<br>
+      • Valori tipici per singolo passaggio: Umido 0,80–1,10 kg/m; Carta 0,70–1,40 kg/m; Plastica 0,25–0,40 kg/m; Vetro 0,60–1,00 kg/m; Secco PAYT 0,20–0,35 kg/m.
+    `
+  },
+  'carp-workload-kpi': {
+    title: 'KPI Carico di Lavoro (qt/km)',
+    subtitle: 'Intensità di Raccolta per Mezzo e per Singolo Operatore',
+    faqId: 'faq-linear-density',
+    text: `
+      <b>Come leggere l'Indice di Carico Specifico (<code>qt/km</code>):</b><br>
+      • Misura quanti <b>quintali di rifiuto vengono raccolti per ogni chilometro totale percorso</b> dal mezzo (raccolta attiva + trasferimenti).<br>
+      • Valori <b>alti (&gt; 4–5 qt/km)</b> indicano zone urbane dense con poche percorrenze a vuoto; valori <b>bassi (&lt; 1,5 qt/km)</b> sono tipici di frazioni sparse o rurali.<br>
+      • La riga inferiore riporta il carico diviso per la squadra a bordo (<b>qt/km per persona</b>) per valutare lo sforzo fisico degli operatori.
+    `
+  },
+  'carp-shift-5h-kpi': {
+    title: 'KPI Tempo Totale Lavoro & Limite Normativo 5 Ore',
+    subtitle: 'Verifica Durata Raccolta Attiva (D.Lgs. 81/08 & CCNL) e Slack Time CPM',
+    faqId: 'faq-solver-optimization',
+    text: `
+      <b>Calcolo Cinematica del Turno e Limite 5h (300 min):</b><br>
+      • Stima la durata reale del giro più lungo combinando: velocità di raccolta (10 km/h), velocità di trasferimento (28 km/h), soste agli incroci, tempo di compattazione a bordo e <b>25 min di scarico finale</b>.<br>
+      • Confronta la durata con la soglia di <b>5h 00m (300 min)</b> di raccolta continua prevista dalle buone pratiche ergonomiche (D.Lgs. 81/08 e CCNL Igiene Ambientale, su turno complessivo di 6h).<br>
+      • Lo <b>Slack</b> indica i minuti di margine residuo prima di superare la soglia critica.
     `
   },
   'interactive-map': {
-    title: 'Mappa Stradale Interattiva & Schermo Intero',
-    subtitle: 'Disegno Vie, Eliminazione e Visualizzazione Frecce',
+    title: 'Mappa Stradale Interattiva (CARP)',
+    subtitle: 'Colori dei Giri, Frecce Direzionali e Modifica Puntuale Vie',
     faqId: 'faq-interactive-map',
     text: `
-      <b>Controlli Interattivi GIS su Mappa:</b><br>
-      • <b>➕ Aggiungi Via:</b> clicca 2 punti sulla mappa per inserire all'istante una nuova strada con il relativo carico di rifiuti.<br>
-      • <b>🗑️ Togli Vie:</b> tocca direttamente le strade da escludere dal giro di raccolta per rimuoverle con un click.<br>
-      • <b>⛶ Schermo Intero:</b> espande la mappa all'intero monitor mantenendo tutti gli strumenti di modifica e il pulsante per ricalcolare la flotta.<br>
-      • Le frecce colorate mostrano il verso di marcia calcolato dal solutore per ciascun compattatore.
+      <b>Come interagire con la Cartografia GIS:</b><br>
+      • <b>Prima della risoluzione:</b> le strade sono colorate in base alla <i>Tipologia di Zona</i> (arancione alto carico, azzurro standard, viola commerciale, giallo periferica, tratteggio grigio solo transito).<br>
+      • <b>Dopo la risoluzione:</b> ogni compattatore attivo assume un colore distinto con <b>frecce direzionali</b> lungo il senso di percorrenza ottimizzato.<br>
+      • <b>Click su una via:</b> apre il popup rapido per cambiare nome, tipologia zona, giorno di raccolta o quintali previsti.
+    `
+  },
+  'map-add-street': {
+    title: 'Strumento ➕ Aggiungi Via su Mappa',
+    subtitle: 'Inserimento Grafico di Nuove Strade o Lottizzazioni',
+    faqId: 'faq-interactive-map',
+    text: `
+      <b>Come disegnare una nuova tratta stradale:</b><br>
+      1. Clicca sul pulsante <b>➕ Aggiungi Via</b>;<br>
+      2. Clicca sulla mappa il <b>punto iniziale</b> (si aggancia automaticamente all'incrocio esistente più vicino se presente) e poi il <b>punto finale</b>;<br>
+      3. Il sistema calcola lunghezza e domanda in quintali e collega subito la nuova via al grafo per il prossimo calcolo.
+    `
+  },
+  'map-delete-street': {
+    title: 'Strumento 🗑️ Togli Vie su Mappa',
+    subtitle: 'Esclusione Rapida di Strade Private, Cantieri o Vie Non Servite',
+    faqId: 'faq-interactive-map',
+    text: `
+      <b>Come rimuovere vie dal piano di raccolta:</b><br>
+      • Attiva il pulsante <b>🗑️ Togli Vie</b>: ogni click su una strada della mappa la elimina immediatamente dall'elenco delle vie da servire.<br>
+      • Premi nuovamente il pulsante (o <i>Annulla</i>) per tornare alla modalità di ispezione normale, quindi clicca <b>⚡ Risolvi Flotta</b> per ricalcolare i giri.
+    `
+  },
+  'map-fullscreen': {
+    title: 'Modalità Mappa a Schermo Intero & Tasto ESC',
+    subtitle: 'Ispezione Cartografica Estesa e Ritorno in Miniatura',
+    faqId: 'faq-interactive-map',
+    text: `
+      <b>Gestione Schermo Intero:</b><br>
+      • Cliccando <b>⛶ Schermo Intero</b> la mappa si espande all'intero schermo mantenendo attivi i comandi <i>Aggiungi Via</i>, <i>Togli Vie</i> e <i>Risolvi Flotta</i>.<br>
+      • Per tornare alla vista normale in miniatura puoi cliccare sul pulsante rosso in sovrimpressione <b>[ESC] Ripristina Mappa in Miniatura</b> in alto a destra sulla mappa oppure premere il tasto <b>ESC</b> sulla tastiera.
+    `
+  },
+  'carp-municipality-prospect': {
+    title: 'Prospetto Merceologico & Simulazione Rapida Frazioni',
+    subtitle: 'Confronto Fabbisogni per Frazione sulla Rete Caricata',
+    faqId: 'faq-linear-density',
+    text: `
+      <b>A cosa serve il Prospetto Merceologico Comunale:</b><br>
+      • Calcola in automatico quanti quintali genera <b>un singolo passaggio</b> di ciascuna delle 5 frazioni (Umido, Carta, Vetro, Plastica, Secco) sui km effettivi della mappa caricata e stima il numero indicativo di compattatori necessari.<br>
+      • Premendo <b>⚡ Simula</b> su una riga, imposti quella frazione, adatti automaticamente la flotta e avvii subito il solutore in un solo click!
     `
   },
   'solver-optimization': {
-    title: 'Risolutore Matematico MILP (CARP)',
-    subtitle: 'Ottimizzazione Globale dei Circuiti di Raccolta',
+    title: 'Risolutore Matematico CARP (MILP + 2-Opt)',
+    subtitle: 'Architettura Dual-Engine per Piccole Aree e Interi Comuni',
     faqId: 'faq-solver-optimization',
     text: `
-      <b>Algoritmo di Ottimizzazione Combinatoria:</b><br>
-      • Il solutore matematico basato su <b>COIN-OR CBC / PuLP</b> calcola la sequenza esatta di percorrenza che minimizza la somma di costi fissi e chilometrici.<br>
-      • Rispetta rigidamente la portata di ciascun veicolo, azzera i transiti a vuoto (deadheading) e garantisce la continuità del percorso.<br>
-      • Calcola indicatori precisi su durata del turno, saturazione percentuale e km totali per ciascun mezzo.
+      <b>Come lavora il motore di ottimizzazione:</b><br>
+      • Su settori fino a 45 vie risolve all'ottimo esatto il modello <b>MILP Single-Commodity Flow</b> (COIN-OR CBC / PuLP).<br>
+      • Su interi comuni utilizza l'algoritmo <b>Augmented Path-Scanning + k-Clustering + Ricerca Locale 2-Opt e Programmazione Dinamica</b> sull'orientamento di marcia.<br>
+      • Minimizza contemporaneamente il numero di mezzi attivati e i chilometri di transito a vuoto (<i>deadheading</i>).
     `
   },
   'driver-sheet': {
-    title: "Foglio di Viaggio per l'Autista",
-    subtitle: 'Istruzioni Chiare di Guida e Sequenza Vie',
+    title: 'Tabella Comparativa & Foglio di Viaggio Autista',
+    subtitle: 'Confronto Sintetico Compattatori e Scheda Operativa di Bordo',
     faqId: 'faq-driver-sheet',
     text: `
-      <b>Istruzioni Stradali per l'Equipaggio:</b><br>
-      • Traduce il grafo matematico in un elenco cronologico semplice passo-passo delle vie da percorrere (1, 2, 3...).<br>
-      • Evidenzia dove effettuare la raccolta attiva e dove transitare a vuoto, indicando la direzione cardinale (Nord, Sud, Est, Ovest).<br>
-      • Stampabile con un click su scheda A4 o consultabile direttamente da tablet a bordo mezzo.
+      <b>Lettura della Tabella Flotta e dei Fogli di Marcia:</b><br>
+      • Di default i mezzi di riserva non usati sono nascosti e la tabella è mantenuta <b>compatta</b> per snellire la pagina e la stampa.<br>
+      • Clicca su <b>📋 Autista</b> per aprire il <i>Foglio di Viaggio</i> pronto per la stampa A4 o per tablet a bordo, con la sequenza numerata delle vie, la direzione cardinale e i quintali da caricare.<br>
+      • Clicca su <b>🔍 Tappe</b> per espandere l'anteprima rapida direttamente sotto la riga del mezzo.
+    `
+  },
+  'ro-analytics-guide': {
+    title: 'Guida all\'Analisi Avanzata di Ricerca Operativa',
+    subtitle: 'Dai Teoremi della Dispensa alle Proposte per il Piano Industriale',
+    faqId: 'faq-solver-optimization',
+    text: `
+      <b>Come usare i 4 Indicatori di Ricerca Operativa per prendere decisioni:</b><br>
+      • <b>① Lower Bound &amp; Gap % (Cap. 4.2 &amp; 8):</b> certifica scientificamente quanto il piano è vicino al minimo costo fisicamente possibile.<br>
+      • <b>② Equità Min-Max &amp; Peso/Volume (Cap. 4.1):</b> ti dice se i carichi tra autisti sono equi e se per quella frazione serve più portata in tonnellate o più volume in m³.<br>
+      • <b>③ Matching Bipartito Doppio Giro (Cap. 7.8 &amp; 8.5):</b> verifica se un singolo camion può fare 2 giri nello stesso turno con scarico intermedio (passando al modello <b>CARPIF</b>).<br>
+      • <b>④ Prezzi Ombra $u_Q^*$ &amp; Slack CPM (Cap. 3.5 &amp; 6.4):</b> quantifica il risparmio ottenibile con camion più capienti (+15%) e il margine di sicurezza rispetto al limite delle 5 ore.
     `
   },
   'deadhead': {
@@ -9817,9 +10253,9 @@ const FAQ_HELP_TOPICS = {
     faqId: 'faq-deadhead',
     text: `
       <b>Tratte di Solo Transito:</b><br>
-      • Il <b>Deadheading</b> rappresenta la percorrenza di una via senza raccogliere rifiuti (es. perché già servita, senso unico o via di mero collegamento).<br>
-      • Il <b>Raccordo R0</b> è il tragitto stradale effettivo tra la sede aziendale e la prima via del comune: comporta consumo di tempo e carburante (domanda = 0 kg).<br>
-      • Il solutore minimizza rigorosamente tutti i chilometri a vuoto garantendo la chiusura euleriana del circuito.
+      • Il <b>Deadheading</b> rappresenta la percorrenza di una via senza raccogliere rifiuti (es. perché già servita da un altro passaggio o via di puro collegamento).<br>
+      • Il <b>Raccordo R0</b> è il tragitto stradale tra la sede aziendale e la prima via del comune (domanda = 0 qt, solo costo di trasferimento).<br>
+      • Il solutore minimizza tutti i chilometri a vuoto garantendo la chiusura continua del circuito.
     `
   },
   'fleet-file-import': {
@@ -9829,22 +10265,19 @@ const FAQ_HELP_TOPICS = {
     text: `
       <b>Specifiche del File Flotta:</b><br>
       • Puoi caricare l'intera flotta da qualsiasi file Excel (<code>.xlsx</code>, <code>.xls</code>), CSV (con <code>,</code> o <code>;</code>) o testo tabulato (<code>.txt</code>, <code>.tsv</code>).<br>
-      • <b>Campi principali</b>: <code>nome</code> (es. Compattatore_1), <code>portata_kg</code> (es. 4500), <code>operatori</code> (1 o 2), <code>costo_autista_h</code> (default 22 €/h), <code>costo_mezzo_giorno</code> (default 40 €/g), <code>costo_fisso</code> (opzionale), <code>costo_km</code> (default 1.20 €/km).<br>
-      • <b>Campi avanzati</b>: <code>batteria_kwh</code> (per EV-VRP elettrico), <code>deposito_base</code> (per MDVRP multi-deposito).<br>
-      • Clicca sul pulsante <i>📥 Template Flotta (.csv)</i> per scaricare un foglio precompilato d'esempio pronto all'uso.
+      • <b>Campi principali</b>: <code>nome</code> (es. Compattatore_1), <code>portata_kg</code> (es. 4500 = 45 qt), <code>operatori</code> (1 o 2), <code>costo_autista_h</code>, <code>costo_mezzo_giorno</code>, <code>costo_fisso</code>, <code>costo_km</code>.<br>
+      • Clicca su <i>📥 Template (.csv)</i> per scaricare un foglio d'esempio pronto da compilare.
     `
   },
   'streets-file-import': {
-    title: 'Importazione Rete Stradale, Utenze & Clienti',
+    title: 'Importazione Rete Stradale & Storico Utenze da File',
     subtitle: 'Caricamento Anagrafiche da Excel (.xlsx/.xls), CSV o Testo Tabulato (.txt/.tsv)',
     faqId: 'faq-streets-file-import',
     text: `
-      <b>Specifiche del File Utenze / Territorio:</b><br>
-      • Importa il tuo database di vie, civici o clienti direttamente nel modello attivo.<br>
-      • <b>Campi definiti</b>: <code>numero_utenze</code>, <code>indirizzo</code>, <code>cap</code>, <code>comune</code>, <code>provincia</code>, <code>stato</code>, <code>latitudine</code>, <code>longitudine</code>, <code>kg_di_carico</code>.<br>
-      • <b>Adattamento automatico</b>: nei modelli CARP ogni riga diventa una tratta di raccolta continua; nei modelli a nodi (CVRP, VRPTW, EV-VRP) ogni riga diventa un punto di consegna/ritiro con coordinate GPS.<br>
-      • Supporta anche <code>giorni</code> (PCARP), <code>finestra_inizio / finestra_fine</code> (VRPTW, CARPTW).<br>
-      • Clicca sul pulsante <i>📥 Template Utenze (.csv)</i> per scaricare il modello d'esempio.
+      <b>Specifiche del File Utenze / Storico Puntuale per Via:</b><br>
+      • Importa il tuo foglio storico di vie, civici o pesate puntuali direttamente nel modello CARP.<br>
+      • <b>Campi supportati</b>: <code>numero_utenze</code>, <code>indirizzo</code>, <code>cap</code>, <code>comune</code>, <code>provincia</code>, <code>latitudine</code>, <code>longitudine</code>, <code>kg_di_carico</code>.<br>
+      • Clicca su <i>📥 Template Utenze (.csv)</i> per scaricare il modello preimpostato.
     `
   }
 };

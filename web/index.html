@@ -120,7 +120,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Foglio di Stile Personalizzato -->
-  <link rel="stylesheet" href="style.css?v=20261117_1730">
+  <link rel="stylesheet" href="style.css?v=20261128_1505">
 
   <!-- Libreria Cartografica Interattiva Leaflet GIS (OSM Stradario) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
@@ -1270,16 +1270,13 @@
         <div class="card-header">
           <div class="card-title">
             <span class="icon">🚛</span>
-            <span>Modello CARP &mdash; Raccolta Rifiuti Porta a Porta & Servizi Stradali</span>
-            <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('nodes-explained')" title="Cosa significa CARP e cosa sono i nodi?">?</button>
+            <span>Modello CARP &mdash; Raccolta Rifiuti Porta a Porta &amp; Servizi Stradali</span>
+            <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('carp-model-intro')" title="Panoramica del Modello CARP e flusso di lavoro">?</button>
           </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="btn btn-secondary btn-sm" onclick="openImportModal()">🌍 Importa da OpenStreetMap</button><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('osm-import')" title="Guida all'importazione da OpenStreetMap">?</button>
-            <button id="btnSolveCarp" class="btn btn-primary btn-sm" onclick="solveCarp()">⚡ Risolvi & Aggiorna Mappa GIS</button><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('solver-optimization')" title="Guida al Calcolo Ottimo con Solutore MILP">?</button>
-          </div>
+          <span class="code-tag" style="color: #38bdf8; font-size: 11px;">Formulazione MILP Single-Commodity Flow &amp; Ricerca Locale 2-Opt</span>
         </div>
 
-        <div class="info-banner">
+        <div class="info-banner" style="margin-bottom: 14px;">
           <span style="font-size: 20px;">♻️</span>
           <div>
             <b>A chi serve:</b> Aziende municipali di igiene urbana, consorzi rifiuti, ditte di pulizia e spazzamento strade, manutenzione rete gas/idrica.
@@ -1288,145 +1285,272 @@
         </div>
 
         <!-- =================================================================
-             PARTE SUPERIORE: CONFIGURAZIONE A 2 COLONNE BILANCIATE
+             BARRA AZIONI PRIMARIE & FLUSSO LOGICO GUIDATO (Punti 1 & 9)
+             Posizionata subito sotto la descrizione del modello e prima delle tabelle
+             ================================================================= -->
+        <div class="carp-workflow-bar">
+          <div>
+            <div style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
+              🧭 Percorso Guidato alla Costruzione dell'Ottimo:
+            </div>
+            <div class="carp-stepper-pills">
+              <span class="carp-step-pill" onclick="document.getElementById('carpStep1Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 1: Sede e Territorio">
+                <span class="step-num">1</span> Sede &amp; Rete
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('carpStep2Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 2: Coefficienti o Storico Pesate">
+                <span class="step-num">2</span> Quantità &amp; Storico
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('carpStep3Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 3: Estensione e Giorni">
+                <span class="step-num">3</span> Divisione Area
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('carpStep4Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 4: Verifica Tabelle Vie e Flotta">
+                <span class="step-num">4</span> Vie &amp; Flotta
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('carpStep5Dashboard')?.scrollIntoView({behavior:'smooth', block:'start'})" title="Vai ai Risultati, Mappa GIS, Turni e Analisi RO">
+                <span class="step-num">5</span> Mappa, Turni &amp; RO
+              </span>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+            <div style="display: inline-flex; align-items: center; gap: 4px;">
+              <button type="button" class="btn btn-secondary" style="padding: 9px 15px; font-weight: 700; border-color: rgba(56, 189, 248, 0.55); color: #e0f2fe;" onclick="openImportModal()">
+                🌍 Importa Rete da OpenStreetMap
+              </button>
+              <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('osm-import')" title="Guida all'importazione dello stradario reale da OpenStreetMap">?</button>
+            </div>
+            <div style="display: inline-flex; align-items: center; gap: 4px;">
+              <button type="button" id="btnSolveCarp" class="btn btn-primary" style="padding: 9px 18px; font-weight: 800; font-size: 13.5px; box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);" onclick="solveCarp()">
+                ⚡ Risolvi &amp; Aggiorna Mappa GIS
+              </button>
+              <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('solver-optimization')" title="Guida al Calcolo dell'Ottimo con Solutore MILP / Euristica 2-Opt">?</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- =================================================================
+             PARTE SUPERIORE: CONFIGURAZIONE GUIDATA IN 4 PASSI LOGICI
              ================================================================= -->
         <div class="grid-2col" style="margin-bottom: 20px;">
-          <!-- Colonna Sinistra Configurazione: Deposito, Frazioni del Giro, Settore & Bilancio -->
+          <!-- Colonna Sinistra: Passo 1 (Deposito), Passo 2 (Carico & Storico), Passo 3 (Divisione Area) -->
           <div>
-            <!-- Deposito / Base Operativa Mezzi CARP -->
-            <div class="depot-banner">
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 18px;">🏠</span>
+            <!-- PASSO 1: Base Operativa / Deposito Mezzi CARP -->
+            <div id="carpStep1Box" class="depot-banner" style="margin-bottom: 14px;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="carp-step-badge green">PASSO 1</span>
+                <span style="font-size: 17px;">🏠</span>
                 <div>
-                  <span style="font-size: 12.5px; font-weight: 700; color: #34d399;">Base Operativa / Deposito:</span><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('nodes-explained')" title="Spiegazione Deposito e Nodo 0">?</button>
-                  <input type="text" id="carpDepotName" class="cell-inp" style="width: 140px; margin-left: 6px; font-weight: 600;" placeholder="es. Base Operativa RSU" onchange="updateCarpDepot('name', this.value)">
+                  <span style="font-size: 12.5px; font-weight: 700; color: #34d399;">Base Operativa / Cantiere Deposito:</span>
+                  <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('carp-depot')" title="Come funzionano il Cantiere Deposito (Nodo 0) e il Raccordo R0">?</button>
+                  <input type="text" id="carpDepotName" class="cell-inp" style="width: 155px; margin-left: 6px; font-weight: 600;" placeholder="es. Base Operativa RSU" onchange="updateCarpDepot('name', this.value)">
                 </div>
               </div>
-              <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; flex-wrap: wrap; margin-top: 6px;">
+                <span style="color: var(--text-muted); font-size: 11px;">Coordinate GPS partenza/rientro mezzi:</span>
                 <span>Lat: <input type="number" step="0.0001" id="carpDepotLat" class="cell-inp" style="width: 82px;" placeholder="es. 45.4642" onchange="updateCarpDepot('lat', this.value)"></span>
                 <span>Lon: <input type="number" step="0.0001" id="carpDepotLon" class="cell-inp" style="width: 82px;" placeholder="es. 9.1900" onchange="updateCarpDepot('lon', this.value)"></span>
               </div>
             </div>
 
-            <!-- PROPOSTA A: Selettore Frazioni Rifiuti del Giro (Stime Teoriche FAQ & Dati Storici Aziendali) -->
-            <div style="margin-bottom: 14px; background: rgba(14, 22, 38, 0.85); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px; padding: 12px;">
+            <!-- PASSO 2: Quantità Rifiuti (Coefficienti per Singolo Passaggio vs Storico Aziendale) -->
+            <div id="carpStep2Box" class="carp-step-box" style="border-color: rgba(56, 189, 248, 0.35);">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
-                <div style="font-size: 13px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 6px;">
-                  <span>♻️</span> Frazioni del Giro (Stime FAQ & Dati Storici)<button type="button" class="help-faq-btn" onclick="openFaqHelpModal('linear-density')" title="Guida su Frazioni Merceologiche e Densità Lineare (kg/m)">?</button>
+                <div style="font-size: 13px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span class="carp-step-badge">PASSO 2</span>
+                  <span>♻️ Quantità Rifiuti: Frazioni del Giro o Storico Reale</span>
+                  <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('carp-fractions-kgm')" title="A quale intervallo temporale si riferiscono i coefficienti kg/m?">?</button>
                 </div>
                 <div style="display: flex; gap: 4px; flex-wrap: wrap;" id="carpPresetButtonsContainer">
-                  <button type="button" id="btnCarpPresetMin" class="btn btn-secondary btn-sm" style="font-size: 10.5px; padding: 2px 7px; transition: all 0.2s;" onclick="setCarpFractionPreset('min')" title="Imposta i valori minimi teorici delle FAQ"><span id="iconCarpPresetMin"></span> Min FAQ</button>
-                  <button type="button" id="btnCarpPresetAvg" class="btn btn-secondary btn-sm" style="font-size: 10.5px; padding: 2px 7px; transition: all 0.2s;" onclick="setCarpFractionPreset('avg')" title="Imposta i valori medi teorici delle FAQ"><span id="iconCarpPresetAvg"></span> Medio FAQ</button>
-                  <button type="button" id="btnCarpPresetMax" class="btn btn-secondary btn-sm" style="font-size: 10.5px; padding: 2px 7px; transition: all 0.2s;" onclick="setCarpFractionPreset('max')" title="Imposta i valori massimi teorici delle FAQ"><span id="iconCarpPresetMax"></span> Max FAQ</button>
+                  <button type="button" id="btnCarpPresetMin" class="btn btn-secondary btn-sm" style="font-size: 10.5px; padding: 2px 7px; transition: all 0.2s;" onclick="setCarpFractionPreset('min')" title="Imposta i valori minimi per singolo passaggio (FAQ 14)"><span id="iconCarpPresetMin"></span> Min FAQ</button>
+                  <button type="button" id="btnCarpPresetAvg" class="btn btn-secondary btn-sm" style="font-size: 10.5px; padding: 2px 7px; transition: all 0.2s;" onclick="setCarpFractionPreset('avg')" title="Imposta i valori medi per singolo passaggio (FAQ 14)"><span id="iconCarpPresetAvg"></span> Medio FAQ</button>
+                  <button type="button" id="btnCarpPresetMax" class="btn btn-secondary btn-sm" style="font-size: 10.5px; padding: 2px 7px; transition: all 0.2s;" onclick="setCarpFractionPreset('max')" title="Imposta i valori massimi per singolo passaggio (FAQ 14)"><span id="iconCarpPresetMax"></span> Max FAQ</button>
                 </div>
               </div>
-              <small style="color: var(--text-muted); font-size: 11px; display: block; margin-bottom: 8px; line-height: 1.4;">
-                Seleziona quali rifiuti raccogliere nel turno (singola frazione o giro combinato bivasca). Puoi modificare i coefficienti <b>kg/m</b> o inserire il totale storico da bolla di pesata aziendale:
-              </small>
+
+              <!-- Specifica esplicita intervallo di riferimento kg/m (Punto 2) -->
+              <div style="background: rgba(56, 189, 248, 0.09); border-left: 3px solid #38bdf8; border-radius: 5px; padding: 7px 9px; margin-bottom: 9px; font-size: 11px; color: #cbd5e1; line-height: 1.45;">
+                ⏱️ <b>A quale consumo si riferiscono i coefficienti <code>kg/m</code>?</b><br>
+                Indicano i <b>kg per metro lineare esposti per SINGOLO PASSAGGIO / TURNO DI RACCOLTA</b> (rifiuto accumulato tra un ritiro e il successivo secondo la cadenza standard: <b>3–4 gg</b> per Umido bisettimanale, <b>7 gg</b> per Carta e Plastica settimanali, <b>14 gg</b> per Vetro quindicinale, <b>14–21 gg</b> per Secco PAYT). <i>Non sono consumi mensili o annuali cumulati.</i>
+              </div>
 
               <div class="table-responsive" style="margin-bottom: 10px; border: 1px solid var(--border-color); border-radius: 6px;">
                 <table class="opt-table" style="font-size: 11.5px;">
                   <thead>
                     <tr style="background: rgba(56, 189, 248, 0.1);">
                       <th style="width: 30px; text-align: center;">Giro</th>
-                      <th>Frazione Merceologica</th>
-                      <th style="width: 90px;">Stima FAQ</th>
-                      <th style="width: 95px;">Coeff. (kg/m)</th>
+                      <th>Frazione &amp; Cadenza Accumulo</th>
+                      <th style="width: 96px;">Stima / Giro</th>
+                      <th style="width: 98px;">Coeff. Giro (kg/m)</th>
                     </tr>
                   </thead>
                   <tbody id="carpFractionsConfigBody"></tbody>
                 </table>
               </div>
 
-              <!-- Intervento Manuale da Dati Storici Aziendali (Totale Pesata Giro) -->
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px;">
-                <div style="font-size: 11.5px; color: var(--text-secondary);">
-                  <b>⚖️ Calibrazione da Storico Pesate Aziendali:</b><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('linear-density')" title="Guida sulla Calibrazione da Storico Pesata">?</button>
-                  <span style="color: var(--text-muted); display: block; font-size: 10.5px;">Riproporziona tutte le vie sul totale storico pesato a fine giro</span>
+              <!-- BOX EVIDENZIATO: Importazione / Calibrazione da Storico Pesate Aziendali (Punto 3) -->
+              <div class="carp-historical-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
+                  <div style="font-size: 12px; font-weight: 800; color: #fbbf24; display: flex; align-items: center; gap: 6px;">
+                    <span>⚖️ Importa / Calibra da Storico Pesate Aziendali</span>
+                    <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('carp-historical-calibration')" title="Come inserire dati storici giornalieri, settimanali, mensili o annuali (MUD/FIR)">?</button>
+                  </div>
+                  <span class="carp-step-badge amber" style="font-size: 9.5px;">DATO REALE CONSIGLIATO</span>
                 </div>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <input type="number" id="carpHistoricalTotalKg" class="cell-inp" style="width: 95px; font-size: 11.5px;" min="100" step="100" placeholder="es. 36800">
-                  <span style="font-size: 11px; color: var(--text-muted);">kg</span>
-                  <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 8px;" onclick="applyCarpHistoricalTotalKg()">
-                    Applica Storico
-                  </button>
+
+                <small style="color: #e2e8f0; font-size: 10.8px; display: block; line-height: 1.42; margin-bottom: 8px;">
+                  Il motore CARP calcola i percorsi di <b>1 singolo turno di raccolta</b>. Inserisci il peso storico registrato (bolla pesa, formulario FIR o MUD) e seleziona <b>a quale periodo si riferisce</b>: il sistema ricava in automatico il carico esatto del singolo turno e riproporziona tutte le vie.
+                </small>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 7px; margin-bottom: 8px;">
+                  <div>
+                    <label style="font-size: 10px; color: #cbd5e1; font-weight: 600; display: block; margin-bottom: 2px;">1. Peso Storico Rilevato:</label>
+                    <div style="display: flex; gap: 4px; align-items: center;">
+                      <input type="number" id="carpHistoricalTotalKg" class="cell-inp" style="width: 100%; font-size: 12px; font-weight: 700; border-color: rgba(251, 191, 36, 0.5);" min="1" step="any" placeholder="es. 368" oninput="updateCarpHistoricalPreview()">
+                      <select id="carpHistUnitSelect" onchange="onCarpHistUnitChange()" style="background: #080d19; border: 1px solid rgba(251, 191, 36, 0.5); color: #fbbf24; padding: 4px 5px; border-radius: 5px; font-size: 11px; font-weight: 700;">
+                        <option value="qt" selected>qt</option>
+                        <option value="kg">kg</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label style="font-size: 10px; color: #cbd5e1; font-weight: 600; display: block; margin-bottom: 2px;">2. Periodo dello Storico:</label>
+                    <select id="carpHistIntervalSelect" onchange="onCarpHistIntervalChange()" style="width: 100%; background: #080d19; border: 1px solid #334155; color: #e2e8f0; padding: 5px 6px; border-radius: 5px; font-size: 11px; font-weight: 600;">
+                      <option value="shift" selected>🎯 Singolo Giro / Giorno (1:1)</option>
+                      <option value="week">📅 Totale Settimanale</option>
+                      <option value="month">🗓️ Totale Mensile</option>
+                      <option value="year">📊 Totale Annuale (MUD / Annuo)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Riga Frequenza Passaggi (visibile quando lo storico è Settimanale, Mensile o Annuale) -->
+                <div id="carpHistFreqRow" style="display: none; background: rgba(2, 6, 23, 0.6); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 7px 8px; margin-bottom: 8px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                    <div style="flex: 1; min-width: 165px;">
+                      <label style="font-size: 10px; color: #94a3b8; display: block; margin-bottom: 2px;">3. Cadenza Ritiro della Frazione:</label>
+                      <select id="carpHistFreqPreset" onchange="onCarpHistFreqPresetChange()" style="width: 100%; background: #0f172a; border: 1px solid #334155; color: #38bdf8; padding: 4px 6px; border-radius: 5px; font-size: 11px;">
+                        <option value="weekly" selected>Settimanale (1 giro/sett • 52/anno)</option>
+                        <option value="biweekly">Bisettimanale Umido (2 giri/sett • 104/anno)</option>
+                        <option value="fortnightly">Quindicinale (ogni 14 gg • 26/anno)</option>
+                        <option value="payt3w">Secco PAYT ogni 2–3 sett. (~18/anno)</option>
+                        <option value="daily6">Giornaliero Lun–Sab (6/sett • 312/anno)</option>
+                        <option value="custom">Personalizzato (inserisci n° giri ➔)</option>
+                      </select>
+                    </div>
+                    <div style="width: 110px;">
+                      <label id="carpHistDivisorLabel" style="font-size: 10px; color: #94a3b8; display: block; margin-bottom: 2px;">N° giri nel periodo:</label>
+                      <input type="number" id="carpHistDivisorInput" class="cell-inp" style="width: 100%; font-size: 11.5px; font-weight: 700; color: #38bdf8;" min="0.1" step="0.1" value="1" oninput="onCarpHistManualDivisorChange()">
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                  <div id="carpHistPreviewBadge" style="font-size: 11px; color: #cbd5e1;">
+                    Quota singolo turno: <b style="color: #fbbf24;">inserisci peso sopra</b>
+                  </div>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-secondary btn-sm" style="font-size: 10.5px; padding: 4px 8px; border-color: rgba(56, 189, 248, 0.45); color: #38bdf8;" onclick="triggerStreetsFileImport()" title="Importa un foglio Excel/CSV con i pesi storici via per via">
+                      📁 Storico per Via (.csv/.xlsx)
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm" style="font-size: 11px; padding: 4px 10px; background: linear-gradient(135deg, #d97706, #f59e0b); border-color: #fbbf24; color: #0f172a; font-weight: 800;" onclick="applyCarpHistoricalTotalKg()">
+                      ⚖️ Applica Storico
+                    </button>
+                  </div>
                 </div>
               </div>
 
               <!-- Riepilogo Densità Attiva & Pulsante Applica -->
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11.5px;">
                 <div id="carpActiveFractionSummary" style="color: var(--text-secondary);">
-                  Coeff. Giro: <b style="color: #38bdf8;">0.95 kg/m</b> | Carico: <b style="color: #fbbf24;">-- kg</b>
+                  Coeff. Giro: <b style="color: #38bdf8;">0.95 kg/m</b> | Carico: <b style="color: #fbbf24;">-- qt</b>
                 </div>
                 <div style="display: flex; gap: 6px;">
                   <button type="button" id="btnUnlockManualStreets" class="btn btn-secondary btn-sm" style="font-size: 10.5px; padding: 4px 8px; display: none;" onclick="unlockAllCarpManualStreets()">
                     🔓 Sblocca Vie Manuali
                   </button>
                   <button type="button" class="btn btn-primary btn-sm" style="font-size: 11px; padding: 4px 10px;" onclick="applyCarpFractionsToStreets(true)">
-                    🔄 Ricalcola Vie & Adatta Flotta
+                    🔄 Ricalcola Vie &amp; Adatta Flotta
                   </button>
                 </div>
               </div>
             </div>
 
-            <!-- Selettore Rapido & Controlli di Riduzione / Partizionamento Area -->
-            <div style="margin-bottom: 12px; background: rgba(14,22,38,0.7); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <span style="font-size: 12.5px; font-weight: 700; color: #38bdf8;">🌐 Partiziona Settore / Grandi Aree:</span><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('osm-import')" title="Guida sul Partizionamento dell'Area Urbana">?</button>
-                <select id="carpQuickSectorSelect" style="background:#080d19; border:1px solid #283959; color:#38bdf8; padding:4px 8px; border-radius:6px; font-size:12px;" onchange="applyCarpSectorSize(this.value)">
-                  <option value="keep" selected>Dimensione Attuale Rete</option>
-                  <option value="0">🌐 Tutto il comune (copertura 100%)</option>
-                  <option value="120">120 vie (~6-8 compattatori)</option>
-                  <option value="80">80 vie (~4-5 compattatori)</option>
-                  <option value="60">60 vie (~3-4 compattatori)</option>
-                  <option value="45">45 vie (~2-3 compattatori)</option>
-                  <option value="30">30 vie (~1-2 compattatori)</option>
-                </select>
+            <!-- PASSO 3: Gestione Chiara Estensione Mappa vs Divisione in Giorni (Punto 4) -->
+            <div id="carpStep3Box" class="carp-step-box" style="margin-bottom: 0;">
+              <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap;">
+                <span class="carp-step-badge green">PASSO 3</span>
+                <span style="font-size: 13px; font-weight: 700; color: #e2e8f0;">🗺️ Divisione dell'Area Stradale (Ritaglio vs Giorni)</span>
               </div>
-              <small style="color: var(--text-muted); font-size: 11px; display: block; line-height: 1.4; margin-bottom: 9px;">
-                Permette di partizionare l'area urbana in settori operativi gestibili con meno veicoli o estenderla all'intero comune.
+              <small style="color: var(--text-muted); font-size: 11px; display: block; line-height: 1.4; margin-bottom: 10px;">
+                Scegli se <b>ridurre il perimetro geografico</b> (escludendo vie lontane per un test rapido) oppure <b>mantenere tutte le vie dividendole in più giornate</b> lavorative:
               </small>
 
-              <!-- DIVISIONE AREA IN PIU' GIORNI (SPLIT MULTI-GIORNO) - PUNTO 2 -->
-              <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 9px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
+              <!-- OPZIONE 3A: Ritaglio Geografico del Perimetro -->
+              <div class="carp-area-subbox" style="margin-bottom: 9px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 4px;">
+                  <span style="font-size: 12px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 5px;">
+                    <span>✂️ 3A. Perimetro Mappa (Quante vie includere?)</span>
+                    <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('carp-sector-crop')" title="Spiegazione: differenza tra Tutto il Comune e Ritaglio Quartiere (N vie)">?</button>
+                  </span>
+                  <select id="carpQuickSectorSelect" style="background:#080d19; border:1px solid #283959; color:#38bdf8; padding:4px 8px; border-radius:6px; font-size:11.5px; font-weight:600;" onchange="applyCarpSectorSize(this.value)">
+                    <option value="keep" selected>Mantieni Rete Attuale</option>
+                    <option value="0">🌐 Tutto il Comune (100% delle vie)</option>
+                    <option value="120">Ritaglia 120 vie centrali (~6-8 mezzi)</option>
+                    <option value="80">Ritaglia 80 vie centrali (~4-5 mezzi)</option>
+                    <option value="60">Ritaglia 60 vie centrali (~3-4 mezzi)</option>
+                    <option value="45">Ritaglia 45 vie centrali (~2-3 mezzi)</option>
+                    <option value="30">Ritaglia 30 vie pilota (~1-2 mezzi)</option>
+                  </select>
+                </div>
+                <small style="color: #94a3b8; font-size: 10.5px; display: block; line-height: 1.35;">
+                  <i>Nota: selezionando un numero ridotto (es. 45 vie), le strade più esterne vengono <b>rimosse</b> dalla mappa per testare solo il nucleo attorno al deposito.</i>
+                </small>
+              </div>
+
+              <!-- OPZIONE 3B: Suddivisione Multi-Giorno (Mantiene il 100% della rete) -->
+              <div class="carp-area-subbox days-mode">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 5px;">
                   <span style="font-size: 12px; font-weight: 700; color: #34d399; display: flex; align-items: center; gap: 5px;">
-                    <span>📅 Suddividi Area in più Giorni:</span>
-                    <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('osm-import')" title="Suddivide l'area stradale in N giorni/turni omogenei e bilanciati">?</button>
+                    <span>📅 3B. Zonizzazione in Più Giorni (Copertura 100%)</span>
+                    <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('carp-days-split')" title="Come funziona la divisione dell'intera rete in N zone giornaliere bilanciate">?</button>
                   </span>
                   <div style="display: flex; align-items: center; gap: 5px;">
                     <select id="carpSplitDaysSelect" style="background:#080d19; border:1px solid #10b981; color:#34d399; padding:3px 7px; border-radius:6px; font-size:11.5px; font-weight:700;" onchange="applyCarpDaysSplit(parseInt(this.value))">
-                      <option value="1">1 Giorno (Area Intera)</option>
-                      <option value="2">2 Giorni (Zona 1 &amp; Zona 2)</option>
-                      <option value="3">3 Giorni (3 Settori Giornalieri)</option>
-                      <option value="4">4 Giorni (4 Settori Giornalieri)</option>
-                      <option value="5">5 Giorni (Lun-Ven Feriale)</option>
-                      <option value="6">6 Giorni (Lun-Sab Completo)</option>
+                      <option value="1">1 Giorno Unico (Tutta la rete insieme)</option>
+                      <option value="2">2 Giorni (Zona 1 + Zona 2 bilanciate)</option>
+                      <option value="3">3 Giorni (3 Zone giornaliere)</option>
+                      <option value="4">4 Giorni (4 Zone giornaliere)</option>
+                      <option value="5">5 Giorni (Lun–Ven: 5 Zone)</option>
+                      <option value="6">6 Giorni (Lun–Sab: 6 Zone)</option>
                     </select>
-                    <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 3px 8px; border-color: #10b981; color: #34d399;" onclick="applyCarpDaysSplit(parseInt(document.getElementById('carpSplitDaysSelect').value))" title="Ricalcola la partizione e il bilanciamento dei giorni">
-                      ✂️ Split &amp; Ricalcola
+                    <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 3px 8px; border-color: #10b981; color: #34d399;" onclick="applyCarpDaysSplit(parseInt(document.getElementById('carpSplitDaysSelect').value))" title="Ricalcola gli spicchi geografici omogenei per peso">
+                      🔄 Bilancia Zone
                     </button>
                   </div>
                 </div>
+                <small style="color: #cbd5e1; font-size: 10.5px; display: block; line-height: 1.38; margin-bottom: 7px;">
+                  <b>Come usarla:</b> mantiene <b>tutte le vie</b> dividendole in settori giornalieri di pari peso. Clicca poi su <b>Giorno 1</b>, <b>Giorno 2</b>... qui sotto e premi <i>"⚡ Risolvi"</i> per calcolare i giri di quella singola zona:
+                </small>
                 <!-- Barra Schede Giorni (Tutti i Giorni, Giorno 1, Giorno 2, ...) -->
                 <div id="carpDaysTabBar" style="display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px;"></div>
                 <div id="carpDaysSummaryInfo" style="font-size: 11px; color: var(--text-muted); line-height: 1.35;"></div>
               </div>
             </div>
-
-            <!-- Riepilogo Bilancio Flotta: Capacità vs Domanda -->
-            <div id="carpFleetCapacitySummary" style="font-size: 12px; padding: 8px 12px; border-radius: 6px; background: rgba(14,22,38,0.7); border: 1px solid var(--border-color); color: var(--text-secondary);">
-              Capacità Flotta Totale: <b>-- kg</b> | Domanda Rete: <b>-- kg</b>
-            </div>
           </div>
 
-          <!-- Colonna Destra Configurazione: Tabella Strade & Tabella Flotta Compattatori -->
-          <div>
-            <!-- Intestazione Strade con Filtro di Ricerca, Distinzione Zone Residenziali e Caricamento File -->
+          <!-- Colonna Destra: Passo 4 (Verifica Tabella Strade & Tabella Flotta Compattatori + Controllo Capacità) -->
+          <div id="carpStep4Box">
+            <!-- PASSO 4A: Intestazione Strade con Filtro di Ricerca, Distinzione Zone Residenziali e Caricamento File -->
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-              <div style="display: flex; align-items: center; gap: 6px;">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span class="carp-step-badge">PASSO 4A</span>
                 <h4 style="font-size: 14px; color: #38bdf8; display: flex; align-items: center; margin: 0;">
-                  <span>🛣️ Rete Stradale &amp; Domanda Rifiuti (kg)</span>
+                  <span>🛣️ Rete Stradale &amp; Domanda Rifiuti (qt)</span>
                   <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('streets-file-import')" title="Guida all'importazione file Excel/CSV/TXT delle utenze e tratte viarie">?</button>
                 </h4>
                 <span id="carpStreetsCount" class="code-tag" style="font-size: 11.5px; color: #38bdf8;">-- tratte</span>
@@ -1449,14 +1573,14 @@
               </button>
             </div>
 
-            <div class="table-responsive" style="max-height: 290px; overflow-y: auto; margin-bottom: 16px; border: 1px solid var(--border-color); border-radius: 8px;">
+            <div class="table-responsive" style="max-height: 285px; overflow-y: auto; margin-bottom: 16px; border: 1px solid var(--border-color); border-radius: 8px;">
               <table class="opt-table" id="carpStreetsTable">
                 <thead>
                   <tr>
                     <th>Nome Strada &amp; Giorno</th>
                     <th style="min-width: 140px;">Tipologia Zona &amp; Carico</th>
-                    <th>Nodi <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('nodes-explained')" title="Cosa sono i nodi u e v?">?</button></th>
-                    <th>Domanda (qt) <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('linear-density')" title="Domanda di rifiuto per tratta in quintali (1 qt = 100 kg)">?</button></th>
+                    <th>Nodi <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('nodes-explained')" title="Cosa sono i nodi u e v (incroci stradali)?">?</button></th>
+                    <th>Domanda (qt) <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('carp-street-demand-qt')" title="Come viene calcolata o bloccata manualmente la domanda in quintali (1 qt = 100 kg)">?</button></th>
                     <th>Costo Transito <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('deadhead')" title="Cosa sono i costi di transito e deadheading?">?</button></th>
                   </tr>
                 </thead>
@@ -1464,20 +1588,23 @@
               </table>
             </div>
 
-            <!-- Tabella Flotta Compattatori RSU (Specifiche, Operatori & Costi) -->
+            <!-- PASSO 4B: Tabella Flotta Compattatori RSU (Specifiche, Operatori & Costi) -->
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-              <h4 style="font-size: 14px; color: #34d399; display: flex; align-items: center; margin: 0;">
-                <span>🚛 Flotta Mezzi: Specifiche Portata & Costo Fisso</span><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('fleet-file-import')" title="Guida all'importazione file Excel/CSV/TXT della flotta">?</button>
-              </h4>
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span class="carp-step-badge green">PASSO 4B</span>
+                <h4 style="font-size: 14px; color: #34d399; display: flex; align-items: center; margin: 0;">
+                  <span>🚛 Flotta Mezzi: Portata &amp; Costi</span><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('fleet-file-import')" title="Guida all'importazione file Excel/CSV/TXT della flotta">?</button>
+                </h4>
+              </div>
               <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
                 <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 9px; border-color: #34d399; color: #34d399;" onclick="triggerFleetFileImport()" title="Carica l'intera flotta da file esterno (.xlsx, .xls, .csv, .txt tabulato)">
-                  📁 Carica Flotta da File (Excel / CSV / TXT)
+                  📁 Carica Flotta (Excel / CSV)
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 9px;" onclick="downloadFleetTemplate('csv')" title="Scarica template flotta di esempio (CSV / Excel)">
-                  📥 Template Flotta (.csv)
+                  📥 Template (.csv)
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" onclick="addCarpVehicleRow()" style="font-size: 11px; padding: 4px 10px;">
-                  + Aggiungi Compattatore
+                  + Aggiungi Mezzo
                 </button>
               </div>
             </div>
@@ -1510,7 +1637,7 @@
               </div>
             </div>
 
-            <div class="table-responsive" style="max-height: 250px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+            <div class="table-responsive" style="max-height: 245px; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
               <table class="opt-table" id="carpVehiclesTable" style="font-size: 11.5px;">
                 <thead>
                   <tr>
@@ -1518,8 +1645,8 @@
                       <input type="checkbox" id="chkCarpSelectAllVeh" onchange="toggleCarpSelectAllVehicles(this.checked)" title="Seleziona / deseleziona tutti i mezzi">
                     </th>
                     <th style="min-width: 130px;">Compattatore / Nome</th>
-                    <th style="width: 85px;">Portata (qt) <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('fleet-config')" title="Capacità massima compattatore in quintali">?</button></th>
-                    <th style="width: 90px;">Operatori <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('fleet-config')" title="Numero di operatori a bordo">?</button></th>
+                    <th style="width: 85px;">Portata (qt) <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('fleet-capacity-qt')" title="Portata utile massima del compattatore espressa in quintali (1 qt = 100 kg)">?</button></th>
+                    <th style="width: 90px;">Operatori <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('fleet-crew-costs')" title="Equipaggio a bordo, tariffa oraria e incidenza sui costi fissi e sul carico per persona">?</button></th>
                     <th style="width: 75px;">Op. (€/h)</th>
                     <th style="width: 75px;">Mezzo (€/g)</th>
                     <th style="width: 80px;">Fisso (€)</th>
@@ -1530,17 +1657,27 @@
                 <tbody id="carpVehiclesBody"></tbody>
               </table>
             </div>
+
+            <!-- Riepilogo Bilancio Flotta vs Domanda + Avvio Rapido Ottimizzazione -->
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <div id="carpFleetCapacitySummary" style="flex: 1; min-width: 220px; font-size: 12px; padding: 8px 12px; border-radius: 6px; background: rgba(14,22,38,0.7); border: 1px solid var(--border-color); color: var(--text-secondary);">
+                Capacità Flotta Totale: <b>-- qt</b> | Domanda Rete: <b>-- qt</b>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" style="padding: 8px 14px; font-weight: 700;" onclick="solveCarp()" title="Avvia il calcolo ottimo sui dati configurati sopra">
+                ⚡ Calcola Percorsi Ottimi ➔
+              </button>
+            </div>
           </div>
         </div>
 
         <!-- =================================================================
-             PARTE INFERIORE: DASHBOARD ESECUTIVA RISULTATI A TUTTA LARGHEZZA
-             (Layout 1 Full-Width + Tabella Comparativa Flotta del Layout 2)
+             PASSO 5: DASHBOARD RISULTATI OTTIMIZZAZIONE CARP & CARTOGRAFIA GIS (Punto 6)
              ================================================================= -->
-        <div style="border-top: 2px solid var(--border-color); padding-top: 18px;">
+        <div id="carpStep5Dashboard" style="border-top: 2px solid var(--border-color); padding-top: 18px;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
-            <h3 style="font-size: 16px; color: #38bdf8; margin: 0; display: flex; align-items: center; gap: 8px;">
-              <span>⚡</span> Dashboard Risultati Ottimizzazione CARP & Cartografia GIS
+            <h3 style="font-size: 16px; color: #38bdf8; margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span class="carp-step-badge">PASSO 5</span>
+              <span>⚡ Dashboard Risultati Ottimizzazione CARP &amp; Cartografia GIS</span>
             </h3>
             <span class="code-tag" style="color: #34d399; font-size: 11px;">MILP + Ricerca Locale 2-Opt, k-Clustering, Min-Max &amp; Bipartite Matching</span>
           </div>
@@ -1568,14 +1705,14 @@
               <div class="kpi-val green" id="carpAvgSaturationKpi">--%</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Rete & Efficienza</div>
+              <div class="kpi-label">Rete &amp; Efficienza</div>
               <div class="kpi-val" style="font-size: 15px;" id="carpNetworkKpi">-- km</div>
             </div>
             <!-- KPI 7: Carico di Lavoro (qt/km per mezzo e per persona) -->
             <div class="kpi-card" style="border-color: rgba(56, 189, 248, 0.4);">
               <div class="kpi-label" style="display: flex; justify-content: space-between; align-items: center;">
                 <span>Carico Lavoro (qt/km)</span>
-                <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('linear-density')" title="Quintali raccolti per km di percorso dal mezzo e per operatore">?</button>
+                <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('carp-workload-kpi')" title="Come si interpreta l'indice di intensità di raccolta in quintali per km (per mezzo e per operatore)">?</button>
               </div>
               <div class="kpi-val" id="carpWorkloadKpi" style="font-size: 14.5px; color: #38bdf8;">-- qt/km</div>
               <small id="carpWorkloadPersonSub" style="color: var(--text-muted); font-size: 9.5px; display: block; margin-top: 1px;">Per persona: -- qt/km</small>
@@ -1584,7 +1721,7 @@
             <div class="kpi-card" style="border-color: rgba(52, 211, 153, 0.4);">
               <div class="kpi-label" style="display: flex; justify-content: space-between; align-items: center;">
                 <span>Tempo Totale (Max 5h)</span>
-                <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('solver-optimization')" title="Limite 5 ore continue di servizio di raccolta attiva (D.Lgs. 81/08 e CCNL Servizi Ambientali)">?</button>
+                <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('carp-shift-5h-kpi')" title="Limite 5 ore continue di raccolta attiva (D.Lgs. 81/08 e CCNL Servizi Ambientali) e calcolo Slack CPM">?</button>
               </div>
               <div class="kpi-val green" id="carpWorkTimeKpi" style="font-size: 14.5px;">-- / 5h 00m</div>
               <small id="carpWorkTimeStatusSub" style="color: #34d399; font-size: 9.5px; display: block; margin-top: 1px;">🟢 Limite 5h (A norma)</small>
@@ -1593,26 +1730,26 @@
 
           <!-- Riga 2: Mappa GIS (60%) affiancata al Prospetto Merceologico del Comune (40%) -->
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; margin-bottom: 18px; align-items: stretch;">
-            <!-- Mappa Stradale Interattiva OR-Route (Modifica Vie Diretta, Senso di Marcia & Frecce) -->
+            <!-- Mappa Stradale Interattiva OR-Route (Modifica Vie Diretta, Senso di Marcia & Frecce + ESC Full Screen) -->
             <div id="carpMapCard" class="card" style="padding: 12px; margin-bottom: 0; display: flex; flex-direction: column;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                  <b style="font-size: 13.5px; color: #38bdf8;">🗺️ Mappa Stradale Interattiva (CARP)</b><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('interactive-map')" title="Guida all'uso della Mappa Interattiva">?</button>
+                  <b style="font-size: 13.5px; color: #38bdf8;">🗺️ Mappa Stradale Interattiva (CARP)</b><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('interactive-map')" title="Guida all'uso della Mappa Interattiva e dei colori dei giri">?</button>
                   <span id="carpMapModeBadge" class="code-tag" style="font-size: 10.5px; color: #34d399;">Clicca una via per modificarla</span>
                 </div>
                 <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
                   <button type="button" id="btnMapAddStreet" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 3px 8px;" onclick="toggleMapAddStreetMode()" title="Disegna una nuova via direttamente cliccando 2 punti sulla mappa">
                     ➕ Aggiungi Via
-                  </button><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('interactive-map')" title="Come disegnare una nuova via">?</button>
+                  </button><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('map-add-street')" title="Come disegnare una nuova tratta stradale sulla mappa">?</button>
                   <button type="button" id="btnMapDeleteMode" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 3px 8px;" onclick="toggleMapDeleteStreetMode()" title="Attiva modalità eliminazione per togliere vie al click">
                     🗑️ Togli Vie
-                  </button><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('interactive-map')" title="Come rimuovere vie con un tocco">?</button>
+                  </button><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('map-delete-street')" title="Come escludere rapidamente vie dalla raccolta">?</button>
                   <button type="button" class="btn btn-primary btn-sm" style="font-size: 11px; padding: 3px 8px;" onclick="solveCarp()" title="Ricalcola gli itinerari ottimi della flotta con le modifiche">
                     ⚡ Risolvi Flotta
                   </button>
-                  <button type="button" id="btnCarpMapFullscreen" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 3px 8px; background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #38bdf8;" onclick="toggleCarpMapFullscreen()" title="Espandi la mappa interattiva a schermo intero mantenendo tutti i controlli (Aggiungi/Togli Vie, Risolvi Flotta)">
+                  <button type="button" id="btnCarpMapFullscreen" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 3px 8px; background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #38bdf8;" onclick="toggleCarpMapFullscreen()" title="Espandi la mappa interattiva a schermo intero mantenendo tutti i controlli">
                     ⛶ Schermo Intero
-                  </button><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('interactive-map')" title="Guida alla Mappa a Schermo Intero">?</button>
+                  </button><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('map-fullscreen')" title="Come funziona la modalità Mappa a Schermo Intero e il ripristino con ESC">?</button>
                   <a href="/output/percorso_raccolta.html" target="_blank" rel="nofollow noopener" style="color: var(--text-muted); text-decoration: none; font-size: 11px; padding: 2px 4px;" title="Apri visualizzazione Folium statica in nuova scheda">Report HTML ↗</a>
                 </div>
               </div>
@@ -1623,8 +1760,14 @@
                 <button type="button" class="btn btn-secondary btn-sm" style="padding: 2px 6px; font-size: 10.5px;" onclick="cancelMapMode()">Annulla</button>
               </div>
 
-              <!-- Contenitore Mappa Leaflet CARP -->
-              <div id="carpMap" style="width: 100%; height: 440px; flex: 1; min-height: 400px; border: 1px solid var(--border-color); border-radius: 8px; background: #080d18; position: relative;"></div>
+              <!-- Contenitore Mappa Leaflet CARP + Pulsante Flottante ESC per uscita da Full Screen (Punto 6) -->
+              <div style="position: relative; flex: 1; display: flex; flex-direction: column;">
+                <button type="button" id="btnCarpMapExitFsOverlay" onclick="toggleCarpMapFullscreen()" title="Premi ESC o clicca qui per tornare alla mappa in miniatura">
+                  <kbd style="background: #ef4444; color: #ffffff; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-family: monospace; font-weight: 800;">ESC</kbd>
+                  <span>Ripristina Mappa in Miniatura</span>
+                </button>
+                <div id="carpMap" style="width: 100%; height: 440px; flex: 1; min-height: 400px; border: 1px solid var(--border-color); border-radius: 8px; background: #080d18; position: relative;"></div>
+              </div>
 
               <!-- Legenda Mappa CARP Tipologie Zone & Stato -->
               <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: flex-start; margin-top: 8px; font-size: 11px; color: #94a3b8; background: rgba(15, 23, 42, 0.6); padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
@@ -1633,30 +1776,30 @@
                 <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 12px; height: 3px; background: #38bdf8; border-radius: 2px;"></span> Resid. Standard</span>
                 <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 12px; height: 3px; background: #a855f7; border-radius: 2px;"></span> Commerciale (+20%)</span>
                 <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 12px; height: 3px; background: #eab308; border-radius: 2px;"></span> Periferica (-30%)</span>
-                <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 12px; height: 2px; border-top: 2px dashed #64748b;"></span> Transito (0 kg)</span>
+                <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 12px; height: 2px; border-top: 2px dashed #64748b;"></span> Transito (0 qt)</span>
               </div>
             </div>
 
-            <!-- Tabella Riassuntiva Frazioni & Stime di Carico per il Comune (Evidenziata dopo l'ottimizzazione per qualsiasi comune) -->
+            <!-- Tabella Riassuntiva Frazioni & Stime di Carico per il Comune -->
             <div id="carpMunicipalitySummaryCard" class="card" style="padding: 14px; margin-bottom: 0; border: 1px solid rgba(56, 189, 248, 0.35); background: rgba(9, 15, 29, 0.9); display: flex; flex-direction: column; justify-content: space-between;">
               <div>
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
                   <h4 style="font-size: 13.5px; color: #38bdf8; margin: 0; display: flex; align-items: center; gap: 6px;">
-                    <span>📊</span> <span id="carpSummaryTitle">Prospetto Merceologico & Stime Rifiuti sul Comune</span><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('linear-density')" title="Guida alle Frazioni e Stime Comunali">?</button>
+                    <span>📊</span> <span id="carpSummaryTitle">Prospetto Merceologico &amp; Stime Rifiuti sul Comune</span><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('carp-municipality-prospect')" title="Come leggere il Prospetto Merceologico Comunale e la simulazione rapida per frazione">?</button>
                   </h4>
                   <span id="carpSummaryNetBadge" class="code-tag" style="color: #34d399; font-size: 11px;">-- km rete</span>
                 </div>
                 <small style="color: var(--text-muted); font-size: 11px; display: block; margin-bottom: 10px; line-height: 1.4;">
-                  Ripartizione stimata del fabbisogno di raccolta sull'estensione viaria reale del territorio caricato, calcolata in base alle stime teoriche FAQ e ai coefficienti aziendali configurati:
+                  Stima del carico <b>per singolo passaggio di raccolta</b> sull'estensione viaria reale caricata, calcolata secondo i range teorici (FAQ 14) e i coefficienti attivi:
                 </small>
                 <div class="table-responsive" style="border: 1px solid var(--border-color); border-radius: 6px;">
                   <table class="opt-table" style="font-size: 11.5px;">
                     <thead>
                       <tr style="background: rgba(56, 189, 248, 0.12);">
                         <th>Frazione Merceologica (FAQ 14)</th>
-                        <th>Range FAQ</th>
+                        <th>Range / Giro</th>
                         <th>Coeff. Attivo</th>
-                        <th>Carico Stimato Comune</th>
+                        <th>Carico Singolo Giro</th>
                         <th>Flotta Stimata</th>
                         <th style="width: 85px; text-align: center;">Simula</th>
                       </tr>
@@ -1666,31 +1809,54 @@
                 </div>
               </div>
               <small style="color: var(--text-muted); font-size: 10.5px; display: block; margin-top: 8px; line-height: 1.4;">
-                <i>*Nota operativa sulla Plastica: il multimateriale leggero ha basso peso specifico (0,25–0,40 kg/m) ma satura il volume (m³) del cassone prima di raggiungere la portata massima in peso.</i>
+                <i>*Nota operativa sulla Plastica: il multimateriale leggero ha basso peso per passaggio (0,25–0,40 kg/m) ma satura il volume (m³) del cassone prima di raggiungere la portata massima in peso.</i>
               </small>
             </div>
           </div>
 
-          <!-- Riga 2.5: Pannello Analisi Avanzata Ricerca Operativa (Cap. 3, 4, 6, 7, 8 RO_displat) -->
-          <div id="carpRoAnalyticsPanel" style="display: none; margin-bottom: 18px;"></div>
+          <!-- ===============================================================
+               PASSO 6: TABELLA COMPARATIVA FLOTTA & FOGLI DI MARCIA (Punti 7 & 8)
+               Posizionata PRIMA dell'Analisi Avanzata RO, compressa e con riserve nascoste di default
+               =============================================================== -->
+          <div id="carpStep6FleetReport" class="card" style="padding: 12px 14px; margin-bottom: 18px; background: rgba(9, 15, 29, 0.9);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
+              <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
+                <span class="carp-step-badge green">PASSO 6</span>
+                <h4 style="font-size: 14px; color: #34d399; margin: 0; display: flex; align-items: center; gap: 6px;">
+                  <span>📋</span> Tabella Comparativa Flotta &amp; Fogli di Marcia Compattatori
+                  <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('driver-sheet')" title="Guida alla Tabella Comparativa Compattatori e al Foglio di Viaggio per l'Autista">?</button>
+                </h4>
+                <span id="carpReserveHiddenBadge" class="code-tag" style="display: none; font-size: 10.5px; color: #94a3b8;"></span>
+              </div>
 
-          <!-- Riga 3: Tabella Comparativa Compatta della Flotta (dal Layout 2) -->
-          <div class="card" style="padding: 14px; margin-bottom: 0; background: rgba(9, 15, 29, 0.9);">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
-              <h4 style="font-size: 14px; color: #34d399; margin: 0; display: flex; align-items: center; gap: 6px;">
-                <span>📋</span> Tabella Comparativa Flotta & Fogli di Marcia Compattatori<button type="button" class="help-faq-btn" onclick="openFaqHelpModal('driver-sheet')" title="Guida al Foglio di Viaggio per l'Autista">?</button>
-              </h4>
-              <label style="font-size: 12px; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                <input type="checkbox" id="chkHideUnusedCarpVehicles" onchange="if (State.carpResult) renderCarpVehicleReport(State.carpResult);" style="accent-color: #38bdf8; cursor: pointer;">
-                Nascondi mezzi di riserva non utilizzati
-              </label>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <label style="font-size: 11.5px; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; background: rgba(15, 23, 42, 0.8); padding: 4px 8px; border-radius: 5px; border: 1px solid rgba(56, 189, 248, 0.25);">
+                  <input type="checkbox" id="chkHideUnusedCarpVehicles" checked onchange="if (State.carpResult) renderCarpVehicleReport(State.carpResult);" style="accent-color: #38bdf8; cursor: pointer;">
+                  <span>Nascondi mezzi di riserva non utilizzati</span>
+                </label>
+                <button type="button" id="btnToggleCarpReportScroll" class="btn btn-secondary btn-sm" style="font-size: 10.5px; padding: 3px 8px; display: none;" onclick="toggleCarpVehReportExpand()" title="Mostra tutte le righe a piena altezza o mantieni vista compatta scorrevole">
+                  ↕️ Espandi Tutte le Righe
+                </button>
+                <button type="button" id="btnCollapseCarpReportBody" class="btn btn-secondary btn-sm" style="font-size: 10.5px; padding: 3px 8px;" onclick="toggleCarpVehReportCollapse()" title="Comprimi o riapri il pannello per ridurre la lunghezza della pagina">
+                  🔼 Comprimi Sezione
+                </button>
+              </div>
             </div>
-            <div id="carpVehiclesReport">
-              <div style="color: var(--text-muted); font-size: 12.5px; padding: 12px; text-align: center;">
-                Premi <b>"⚡ Risolvi & Aggiorna Mappa GIS"</b> (oppure clicca su <b>"⚡ Simula"</b> nel prospetto frazioni qui sopra) per visualizzare la Tabella Comparativa dei Compattatori e i Fogli di Marcia.
+
+            <div id="carpVehReportBodyWrap">
+              <div id="carpVehiclesReport">
+                <div style="color: var(--text-muted); font-size: 12px; padding: 10px; text-align: center;">
+                  Premi <b>"⚡ Risolvi &amp; Aggiorna Mappa GIS"</b> nella barra in alto per generare la Tabella Comparativa dei Compattatori Attivi e i Fogli di Marcia per gli autisti.
+                </div>
               </div>
             </div>
           </div>
+
+          <!-- ===============================================================
+               PASSO 7: ANALISI AVANZATA DI RICERCA OPERATIVA & GUIDA ALLE SCELTE (Punto 7)
+               Posizionata DOPO la Tabella Comparativa Flotta & Fogli di Marcia
+               =============================================================== -->
+          <div id="carpRoAnalyticsPanel" style="display: none; margin-bottom: 6px;"></div>
         </div>
       </div>
     </section>
@@ -4842,7 +5008,7 @@ min Z = ∑_{t=1}^{|T|} ∑_{k=1}^K [ c_f^k · y_k^t + ∑_{e ∈ R} c_e^s · x_
   <script src="i18n.js?v=20261116_1816"></script>
 
   <!-- Script Funzionalità -->
-  <script src="app.js?v=20261117_1720"></script>
+  <script src="app.js?v=20261128_1505"></script>
 
   <!-- Funzioni ausiliarie per il Modal OSM con Gestione Deposito -->
   <script>
