@@ -120,7 +120,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Foglio di Stile Personalizzato -->
-  <link rel="stylesheet" href="style.css?v=20261129_0650">
+  <link rel="stylesheet" href="style.css?v=20261129_0930">
 
   <!-- Libreria Cartografica Interattiva Leaflet GIS (OSM Stradario) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
@@ -937,7 +937,7 @@
           </div>
           <div style="display: flex; gap: 10px;">
             <button class="btn btn-secondary btn-sm" onclick="addCvrpCustomer()">+ Aggiungi Cliente</button>
-            <button id="btnSolveCvrp" class="btn btn-primary btn-sm" onclick="solveCvrp()">⚡ Risolvi & Ottimizza Flotta</button>
+            <button id="btnSolveCvrp" class="btn btn-primary btn-sm" style="font-weight: 800; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveCvrp()">⚡ Risolvi & Ottimizza Flotta</button>
           </div>
         </div>
 
@@ -949,15 +949,50 @@
           </div>
         </div>
 
+        <!-- Barra Flusso Guidato CVRP -->
+        <div class="carp-workflow-bar">
+          <div>
+            <div class="carp-workflow-title">
+              🧭 Percorso Guidato Ottimizzazione CVRP:
+            </div>
+            <div class="carp-stepper-pills">
+              <span class="carp-step-pill" onclick="document.getElementById('cvrpStep1Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 1: Hub Centrale">
+                <span class="step-num">1</span> Hub Centrale
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('cvrpStep2Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 2: Clienti & Domanda">
+                <span class="step-num">2</span> Clienti &amp; Merci
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('cvrpStep3Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 3: Flotta Furgoni">
+                <span class="step-num">3</span> Flotta Furgoni
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('cvrpStep4Box')?.scrollIntoView({behavior:'smooth', block:'start'})" title="Vai al Passo 4: Mappa & Report Giri">
+                <span class="step-num">4</span> Mappa &amp; Report Giri
+              </span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; padding: 7px 12px; font-weight: 600;" onclick="addCvrpCustomer()">
+              + Aggiungi Cliente
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" style="font-weight: 800; font-size: 13px; padding: 8px 16px; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveCvrp()">
+              ⚡ Risolvi &amp; Ottimizza Flotta
+            </button>
+          </div>
+        </div>
+
         <div class="grid-2col">
           <!-- Colonna Sinistra: Tabelle Clienti & Flotta -->
           <div>
-            <!-- Deposito / Hub Centrale CVRP -->
-            <div class="depot-banner">
-              <div style="display: flex; align-items: center; gap: 8px;">
+            <!-- PASSO 1: Deposito / Hub Centrale CVRP -->
+            <div id="cvrpStep1Box" class="depot-banner">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="carp-step-badge">PASSO 1</span>
                 <span style="font-size: 18px;">🏠</span>
                 <div>
-                  <span style="font-size: 12.5px; font-weight: 700; color: #34d399;">Hub Centrale:</span>
+                  <span class="carp-step-title" style="font-size: 13px;">Hub Logistico Centrale:</span>
                   <input type="text" id="cvrpDepotName" class="cell-inp" style="width: 130px; margin-left: 6px; font-weight: 600;" placeholder="es. Hub Centrale" onchange="updateCvrpDepot('name', this.value)">
                 </div>
               </div>
@@ -967,55 +1002,64 @@
               </div>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <h4 style="font-size: 14px; color: #38bdf8; margin: 0;">🏢 Clienti & Richiesta Merci (kg)</h4>
-                <span id="cvrpCustomerCount" class="code-tag" style="color: #38bdf8; font-size: 11.5px;">-- clienti</span>
+            <!-- PASSO 2: Clienti & Richiesta Merci -->
+            <div id="cvrpStep2Box" style="margin-bottom: 16px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span class="carp-step-badge">PASSO 2</span>
+                  <h4 class="carp-step-title" style="font-size: 14px; margin: 0;">🏢 Clienti &amp; Richiesta Merci (kg)</h4>
+                  <span id="cvrpCustomerCount" class="code-tag" style="color: #c084fc; font-size: 11.5px; border-color: rgba(168, 85, 247, 0.4);">-- clienti</span>
+                </div>
+                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                  <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 8px; border-color: #38bdf8; color: #38bdf8;" onclick="triggerStreetsFileImport()" title="Carica clienti/destinazioni da file Excel/CSV/TXT">📁 Carica da File</button>
+                  <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 8px;" onclick="downloadStreetsTemplate('csv')" title="Scarica template clienti/utenze (.csv)">📥 Template</button>
+                </div>
               </div>
-              <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 8px; border-color: #38bdf8; color: #38bdf8;" onclick="triggerStreetsFileImport()" title="Carica clienti/destinazioni da file Excel/CSV/TXT">📁 Carica da File</button>
-                <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 8px;" onclick="downloadStreetsTemplate('csv')" title="Scarica template clienti/utenze (.csv)">📥 Template</button>
+              <div class="table-responsive" style="max-height: 270px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Cliente / Destinazione</th>
+                      <th style="width: 85px;">Lat</th>
+                      <th style="width: 85px;">Lon</th>
+                      <th style="width: 85px;">Carico (kg)</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="cvrpCustomersBody"></tbody>
+                </table>
               </div>
-            </div>
-            <div class="table-responsive" style="max-height: 230px; overflow-y: auto; margin-bottom: 16px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Cliente / Destinazione</th>
-                    <th style="width: 85px;">Lat</th>
-                    <th style="width: 85px;">Lon</th>
-                    <th style="width: 85px;">Carico (kg)</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="cvrpCustomersBody"></tbody>
-              </table>
             </div>
 
-            <!-- Tabella Flotta CVRP: Portata & Costi Fissi/Variabili -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-              <h4 style="font-size: 14px; color: #34d399; margin: 0;">🚐 Flotta Mezzi: Portata & Costi Fissi</h4>
-              <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 8px; border-color: #34d399; color: #34d399;" onclick="triggerFleetFileImport()" title="Carica flotta da file Excel/CSV/TXT">📁 Carica da File</button>
-                <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 8px;" onclick="downloadFleetTemplate('csv')" title="Scarica template flotta (.csv)">📥 Template</button>
-                <button class="btn btn-secondary btn-sm" onclick="addCvrpVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
-                  + Aggiungi Veicolo
-                </button>
+            <!-- PASSO 3: Tabella Flotta CVRP: Portata & Costi Fissi/Variabili -->
+            <div id="cvrpStep3Box" style="margin-bottom: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span class="carp-step-badge">PASSO 3</span>
+                  <h4 class="carp-step-title" style="font-size: 14px; margin: 0;">🚐 Flotta Mezzi: Portata &amp; Costi Fissi</h4>
+                </div>
+                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                  <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 8px; border-color: #34d399; color: #34d399;" onclick="triggerFleetFileImport()" title="Carica flotta da file Excel/CSV/TXT">📁 Carica da File</button>
+                  <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 8px;" onclick="downloadFleetTemplate('csv')" title="Scarica template flotta (.csv)">📥 Template</button>
+                  <button class="btn btn-secondary btn-sm" onclick="addCvrpVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                    + Aggiungi Veicolo
+                  </button>
+                </div>
               </div>
-            </div>
-            <div class="table-responsive" style="max-height: 200px; overflow-y: auto; margin-bottom: 10px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Veicolo</th>
-                    <th style="width: 105px;">Portata Max (kg)</th>
-                    <th style="width: 95px;">Costo Fisso (€)</th>
-                    <th style="width: 95px;">Costo km (€)</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="cvrpVehiclesBody"></tbody>
-              </table>
+              <div class="table-responsive" style="max-height: 240px; overflow-y: auto; margin-bottom: 10px; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Veicolo</th>
+                      <th style="width: 105px;">Portata Max (kg)</th>
+                      <th style="width: 95px;">Costo Fisso (€)</th>
+                      <th style="width: 95px;">Costo km (€)</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="cvrpVehiclesBody"></tbody>
+                </table>
+              </div>
             </div>
 
             <!-- Parametri di Costo Chilometrico CVRP -->
@@ -1050,8 +1094,12 @@
             </div>
           </div>
 
-          <!-- Colonna Destra: KPI, Mappa Vettoriale e Report Veicoli -->
-          <div>
+          <!-- Colonna Destra: Passo 4 - KPI, Mappa Vettoriale e Report Veicoli -->
+          <div id="cvrpStep4Box">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+              <span class="carp-step-badge">PASSO 4</span>
+              <h4 class="carp-step-title" style="font-size: 14px; margin: 0;">📊 Risultati Ottimi, Mappa Consegne &amp; Report Giri</h4>
+            </div>
             <div class="kpi-row">
               <div class="kpi-card">
                 <div class="kpi-label">Stato Solutore</div>
@@ -1100,7 +1148,7 @@
             <span class="icon">⏱️</span>
             <span>Modello VRPTW &mdash; Consegne con Finestre Orarie Tassative</span>
           </div>
-          <button id="btnSolveVrptw" class="btn btn-primary btn-sm" onclick="solveVrptw()">
+          <button id="btnSolveVrptwHeader" class="btn btn-primary btn-sm" style="font-weight: 800; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveVrptw()">
             ⚡ Risolvi VRPTW con Finestre Orarie
           </button>
         </div>
@@ -1113,15 +1161,50 @@
           </div>
         </div>
 
+        <!-- Barra Flusso Guidato VRPTW -->
+        <div class="carp-workflow-bar">
+          <div>
+            <div class="carp-workflow-title">
+              🧭 Percorso Guidato Ottimizzazione VRPTW:
+            </div>
+            <div class="carp-stepper-pills">
+              <span class="carp-step-pill" onclick="document.getElementById('vrptwStep1Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 1: Hub & Orari">
+                <span class="step-num">1</span> Hub &amp; Orari
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('vrptwStep2Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 2: Finestre Clienti">
+                <span class="step-num">2</span> Finestre Clienti
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('vrptwStep3Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 3: Flotta Mezzi">
+                <span class="step-num">3</span> Flotta Refrigerata
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('vrptwStep4Box')?.scrollIntoView({behavior:'smooth', block:'start'})" title="Vai al Passo 4: Mappa & Timeline">
+                <span class="step-num">4</span> Mappa &amp; Timeline
+              </span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; padding: 7px 12px; font-weight: 600;" onclick="addVrptwCustomerRow()">
+              + Aggiungi Destinazione
+            </button>
+            <button type="button" id="btnSolveVrptw" class="btn btn-primary btn-sm" style="font-weight: 800; font-size: 13px; padding: 8px 16px; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveVrptw()">
+              ⚡ Risolvi VRPTW con Finestre Orarie
+            </button>
+          </div>
+        </div>
+
         <div class="grid-2col">
           <!-- Colonna Sinistra: Configurazione Clienti & Finestre -->
           <div>
-            <!-- Deposito / Hub Centrale VRPTW -->
-            <div class="depot-banner">
-              <div style="display: flex; align-items: center; gap: 8px;">
+            <!-- PASSO 1: Deposito / Hub Centrale VRPTW -->
+            <div id="vrptwStep1Box" class="depot-banner">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="carp-step-badge">PASSO 1</span>
                 <span style="font-size: 18px;">🏠</span>
                 <div>
-                  <span style="font-size: 12.5px; font-weight: 700; color: #38bdf8;">Hub Centrale:</span>
+                  <span class="carp-step-title" style="font-size: 13px;">Hub Logistico &amp; Finestra Deposito:</span>
                   <input type="text" id="vrptwDepotName" class="cell-inp" style="width: 120px; margin-left: 6px; font-weight: 600;" placeholder="es. Hub Logistico" onchange="updateVrptwDepot('name', this.value)">
                 </div>
               </div>
@@ -1133,49 +1216,60 @@
               </div>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #38bdf8;">📍 Destinazioni, Finestre Temporali & Tempi Sosta</h4>
-              <button class="btn btn-secondary btn-sm" onclick="addVrptwCustomerRow()" style="font-size: 11.5px; padding: 4px 10px;">
-                + Aggiungi Destinazione
-              </button>
-            </div>
-            <div class="table-responsive" style="max-height: 230px; overflow-y: auto; margin-bottom: 16px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Punto Consegna</th>
-                    <th style="width: 78px;">Lat</th>
-                    <th style="width: 78px;">Lon</th>
-                    <th style="width: 78px;">Carico (kg)</th>
-                    <th style="min-width: 165px;">Finestra [Inizio - Fine]</th>
-                    <th style="width: 70px;">Sosta</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="vrptwCustomersBody"></tbody>
-              </table>
+            <!-- PASSO 2: Destinazioni, Finestre Temporali & Tempi Sosta -->
+            <div id="vrptwStep2Box" style="margin-bottom: 16px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span class="carp-step-badge">PASSO 2</span>
+                  <h4 class="carp-step-title" style="font-size: 14px; margin: 0;">📍 Destinazioni, Finestre Temporali &amp; Tempi Sosta</h4>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="addVrptwCustomerRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                  + Aggiungi Destinazione
+                </button>
+              </div>
+              <div class="table-responsive" style="max-height: 270px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Punto Consegna</th>
+                      <th style="width: 78px;">Lat</th>
+                      <th style="width: 78px;">Lon</th>
+                      <th style="width: 78px;">Carico (kg)</th>
+                      <th style="min-width: 165px;">Finestra [Inizio - Fine]</th>
+                      <th style="width: 70px;">Sosta</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="vrptwCustomersBody"></tbody>
+                </table>
+              </div>
             </div>
 
-            <!-- Tabella Flotta VRPTW: Portata & Costi Fissi/Variabili -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #34d399;">🚚 Flotta Mezzi Refrigerati: Portata & Costi Fissi</h4>
-              <button class="btn btn-secondary btn-sm" onclick="addVrptwVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
-                + Aggiungi Veicolo
-              </button>
-            </div>
-            <div class="table-responsive" style="max-height: 200px; overflow-y: auto; margin-bottom: 10px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Veicolo</th>
-                    <th style="width: 105px;">Portata Max (kg)</th>
-                    <th style="width: 95px;">Costo Fisso (€)</th>
-                    <th style="width: 95px;">Costo km (€)</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="vrptwVehiclesBody"></tbody>
-              </table>
+            <!-- PASSO 3: Tabella Flotta VRPTW: Portata & Costi Fissi/Variabili -->
+            <div id="vrptwStep3Box" style="margin-bottom: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span class="carp-step-badge">PASSO 3</span>
+                  <h4 class="carp-step-title" style="font-size: 14px; margin: 0;">🚚 Flotta Mezzi Refrigerati: Portata &amp; Costi Fissi</h4>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="addVrptwVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                  + Aggiungi Veicolo
+                </button>
+              </div>
+              <div class="table-responsive" style="max-height: 240px; overflow-y: auto; margin-bottom: 10px; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Veicolo</th>
+                      <th style="width: 105px;">Portata Max (kg)</th>
+                      <th style="width: 95px;">Costo Fisso (€)</th>
+                      <th style="width: 95px;">Costo km (€)</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="vrptwVehiclesBody"></tbody>
+                </table>
+              </div>
             </div>
 
             <!-- Parametri VRPTW: Costo al km e Velocità Media -->
@@ -1217,8 +1311,12 @@
             </div>
           </div>
 
-          <!-- Colonna Destra: Timeline Cronologica & Mappa Canvas -->
-          <div>
+          <!-- Colonna Destra: Passo 4 - Timeline Cronologica & Mappa Canvas -->
+          <div id="vrptwStep4Box">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+              <span class="carp-step-badge">PASSO 4</span>
+              <h4 class="carp-step-title" style="font-size: 14px; margin: 0;">📊 Risultati Ottimi, Cronoprogramma al Minuto &amp; Mappa</h4>
+            </div>
             <div class="kpi-row">
               <div class="kpi-card">
                 <div class="kpi-label">Stato Solutore</div>
@@ -1874,7 +1972,7 @@
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="btn btn-secondary btn-sm" onclick="addEvFacilityRow()">+ Impianto/Colonnina</button>
             <button class="btn btn-secondary btn-sm" onclick="addEvCustomerRow()">+ Cliente</button>
-            <button id="btnSolveEv" class="btn btn-primary btn-sm" onclick="solveEvVrp()">⚡ Risolvi Flotta Elettrica</button>
+            <button id="btnSolveEvHeader" class="btn btn-primary btn-sm" style="font-weight: 800; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveEvVrp()">⚡ Risolvi Flotta Elettrica</button>
           </div>
         </div>
 
@@ -1886,15 +1984,51 @@
           </div>
         </div>
 
+        <!-- Barra Flusso Guidato EV-VRP -->
+        <div class="carp-workflow-bar">
+          <div>
+            <div class="carp-workflow-title">
+              🧭 Percorso Guidato Ottimizzazione EV-VRP:
+            </div>
+            <div class="carp-stepper-pills">
+              <span class="carp-step-pill" onclick="document.getElementById('evStep1Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 1: Hub EV">
+                <span class="step-num">1</span> Hub EV
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('evStep2Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 2: Punti Servizio">
+                <span class="step-num">2</span> Punti Servizio
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('evStep3Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 3: Impianti Intermedi">
+                <span class="step-num">3</span> Impianti &amp; Ricariche
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('evStep4Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 4: Flotta Elettrica">
+                <span class="step-num">4</span> Flotta EV
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('evStep5Box')?.scrollIntoView({behavior:'smooth', block:'start'})" title="Vai al Passo 5: Mappa & Autonomia">
+                <span class="step-num">5</span> Mappa &amp; Autonomia
+              </span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 6px 10px;" onclick="addEvFacilityRow()">+ Impianto/Colonnina</button>
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 6px 10px;" onclick="addEvCustomerRow()">+ Cliente</button>
+            <button type="button" id="btnSolveEv" class="btn btn-primary btn-sm" style="font-weight: 800; font-size: 13px; padding: 8px 16px; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveEvVrp()">⚡ Risolvi Flotta Elettrica</button>
+          </div>
+        </div>
+
         <div class="grid-2col">
           <!-- Colonna Sinistra: Tabelle Destinazioni, Impianti e Flotta EV -->
           <div>
-            <!-- Deposito / Hub Flotta EV -->
-            <div class="depot-banner">
-              <div style="display: flex; align-items: center; gap: 8px;">
+            <!-- PASSO 1: Deposito / Hub Flotta EV -->
+            <div id="evStep1Box" class="depot-banner">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="carp-step-badge">PASSO 1</span>
                 <span style="font-size: 18px;">🏠</span>
                 <div>
-                  <span style="font-size: 12.5px; font-weight: 700; color: #34d399;">Hub Flotta EV:</span>
+                  <span class="carp-step-title" style="font-size: 13px;">Hub Centrale Flotta EV:</span>
                   <input type="text" id="evDepotName" class="cell-inp" style="width: 120px; margin-left: 6px; font-weight: 600;" placeholder="es. Hub Flotta EV" onchange="updateEvDepot('name', this.value)">
                 </div>
               </div>
@@ -1904,67 +2038,82 @@
               </div>
             </div>
 
-            <!-- Tabella Destinazioni / Punti Raccolta -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #38bdf8;">🏢 Clienti / Punti Servizio</h4>
-              <span id="evCustomerCount" class="code-tag" style="color: #38bdf8; font-size: 11.5px;">-- clienti</span>
-            </div>
-            <div class="table-responsive" style="max-height: 180px; overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Destinazione</th>
-                    <th style="width: 82px;">Lat</th>
-                    <th style="width: 82px;">Lon</th>
-                    <th style="width: 88px;">Domanda (kg)</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="evCustomersBody"></tbody>
-              </table>
-            </div>
-
-            <!-- Tabella Impianti Intermedi & Colonnine DC -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #fbbf24;">⚡ Impianti Intermedi & Stazioni Ricarica Rapida</h4>
-            </div>
-            <div class="table-responsive" style="max-height: 140px; overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Impianto / Colonnina</th>
-                    <th style="width: 82px;">Lat</th>
-                    <th style="width: 82px;">Lon</th>
-                    <th>Tipologia Servizio</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="evFacilitiesBody"></tbody>
-              </table>
+            <!-- PASSO 2: Tabella Destinazioni / Punti Raccolta -->
+            <div id="evStep2Box" style="margin-bottom: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span class="carp-step-badge">PASSO 2</span>
+                  <h4 class="carp-step-title" style="font-size: 14px; margin: 0;">🏢 Clienti / Punti Servizio</h4>
+                  <span id="evCustomerCount" class="code-tag" style="color: #c084fc; font-size: 11.5px; border-color: rgba(168, 85, 247, 0.4);">-- clienti</span>
+                </div>
+              </div>
+              <div class="table-responsive" style="max-height: 230px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Destinazione</th>
+                      <th style="width: 82px;">Lat</th>
+                      <th style="width: 82px;">Lon</th>
+                      <th style="width: 88px;">Domanda (kg)</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="evCustomersBody"></tbody>
+                </table>
+              </div>
             </div>
 
-            <!-- Tabella Flotta Veicoli Elettrici EV -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #34d399;">🔋 Flotta Veicoli Elettrici: Portata & Batteria</h4>
-              <button class="btn btn-secondary btn-sm" onclick="addEvVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
-                + Aggiungi Veicolo EV
-              </button>
+            <!-- PASSO 3: Tabella Impianti Intermedi & Colonnine DC -->
+            <div id="evStep3Box" style="margin-bottom: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span class="carp-step-badge">PASSO 3</span>
+                  <h4 class="carp-step-title" style="font-size: 14px; margin: 0;">⚡ Impianti Intermedi &amp; Stazioni Ricarica Rapida</h4>
+                </div>
+              </div>
+              <div class="table-responsive" style="max-height: 180px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Impianto / Colonnina</th>
+                      <th style="width: 82px;">Lat</th>
+                      <th style="width: 82px;">Lon</th>
+                      <th>Tipologia Servizio</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="evFacilitiesBody"></tbody>
+                </table>
+              </div>
             </div>
-            <div class="table-responsive" style="max-height: 180px; overflow-y: auto; margin-bottom: 10px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Veicolo EV</th>
-                    <th style="width: 85px;">Portata (kg)</th>
-                    <th style="width: 85px;">Batteria (kWh)</th>
-                    <th style="width: 80px;">Costo Fisso (€)</th>
-                    <th style="width: 95px;">Costo En. (€/kWh)</th>
-                    <th style="width: 95px;">Consumo (kWh/km)</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="evVehiclesBody"></tbody>
-              </table>
+
+            <!-- PASSO 4: Tabella Flotta Veicoli Elettrici EV -->
+            <div id="evStep4Box" style="margin-bottom: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span class="carp-step-badge">PASSO 4</span>
+                  <h4 class="carp-step-title" style="font-size: 14px; margin: 0;">🔋 Flotta Veicoli Elettrici: Portata &amp; Batteria</h4>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="addEvVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                  + Aggiungi Veicolo EV
+                </button>
+              </div>
+              <div class="table-responsive" style="max-height: 220px; overflow-y: auto; margin-bottom: 10px; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Veicolo EV</th>
+                      <th style="width: 85px;">Portata (kg)</th>
+                      <th style="width: 85px;">Batteria (kWh)</th>
+                      <th style="width: 80px;">Costo Fisso (€)</th>
+                      <th style="width: 95px;">Costo En. (€/kWh)</th>
+                      <th style="width: 95px;">Consumo (kWh/km)</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="evVehiclesBody"></tbody>
+                </table>
+              </div>
             </div>
 
             <!-- Parametri Costo Energetico EV -->
@@ -2008,8 +2157,12 @@
             </div>
           </div>
 
-          <!-- Colonna Destra: KPI, Canvas Mappa e Report Veicoli EV -->
-          <div>
+          <!-- Colonna Destra: Passo 5 - KPI, Canvas Mappa e Report Veicoli EV -->
+          <div id="evStep5Box">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+              <span class="carp-step-badge">PASSO 5</span>
+              <h4 class="carp-step-title" style="font-size: 14px; margin: 0;">📊 Risultati Flotta EV, Mappa Tracciati &amp; Gestione Autonomia</h4>
+            </div>
             <div class="kpi-row">
               <div class="kpi-card">
                 <div class="kpi-label">Stato Solutore</div>
@@ -2064,7 +2217,7 @@
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="btn btn-secondary btn-sm" onclick="addVrppdRequestRow()">+ Richiesta Ritiro/Consegna</button>
             <button class="btn btn-secondary btn-sm" onclick="addVrppdVehicleRow()">+ Aggiungi Veicolo</button>
-            <button id="btnSolveVrppd" class="btn btn-primary btn-sm" onclick="solveVrppd()">⚡ Risolvi VRPPD Accoppiato</button>
+            <button id="btnSolveVrppd" class="btn btn-primary btn-sm" style="font-weight: 800; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveVrppd()">⚡ Risolvi VRPPD Accoppiato</button>
           </div>
         </div>
 
@@ -2076,76 +2229,137 @@
           </div>
         </div>
 
+        <!-- Barra Flusso Guidato VRPPD -->
+        <div class="carp-workflow-bar">
+          <div>
+            <div class="carp-workflow-title">
+              🧭 Percorso Guidato Ottimizzazione VRPPD:
+            </div>
+            <div class="carp-stepper-pills">
+              <span class="carp-step-pill" onclick="document.getElementById('vrppdStep1Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 1: Hub Logistico">
+                <span class="step-num">1</span> Hub Centrale
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('vrppdStep2Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 2: Richieste Ritiro & Consegna">
+                <span class="step-num">2</span> Coppie Ritiro &amp; Consegna
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('vrppdStep3Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 3: Flotta Furgoni">
+                <span class="step-num">3</span> Flotta Furgoni
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('vrppdStep4Box')?.scrollIntoView({behavior:'smooth', block:'start'})" title="Vai al Passo 4: Mappa & Report Giri">
+                <span class="step-num">4</span> Mappa &amp; Tracciati
+              </span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; padding: 7px 12px; font-weight: 600;" onclick="addVrppdRequestRow()">
+              + Richiesta Ritiro/Consegna
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; padding: 7px 12px; font-weight: 600;" onclick="addVrppdVehicleRow()">
+              + Aggiungi Veicolo
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" style="font-weight: 800; font-size: 13px; padding: 8px 16px; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveVrppd()">
+              ⚡ Risolvi VRPPD Accoppiato
+            </button>
+          </div>
+        </div>
+
         <div class="grid-2col">
           <!-- Colonna Sinistra: Tabelle Richieste & Flotta -->
           <div>
-            <!-- Deposito / Hub Centrale VRPPD -->
-            <div class="depot-banner">
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 18px;">🏠</span>
-                <div>
-                  <span style="font-size: 12.5px; font-weight: 700; color: #38bdf8;">Hub Centrale:</span>
-                  <input type="text" id="vrppdDepotName" class="cell-inp" style="width: 120px; margin-left: 6px; font-weight: 600;" placeholder="es. Hub Centrale" onchange="updateVrppdDepot('name', this.value)">
+            <!-- PASSO 1: Deposito / Hub Centrale VRPPD -->
+            <div id="vrppdStep1Box" class="depot-banner">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="carp-step-badge">PASSO 1</span>
+                  <span class="carp-step-title">Hub Logistico Centrale (Partenza &amp; Rientro)</span>
                 </div>
               </div>
-              <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; flex-wrap: wrap;">
-                <span>Lat: <input type="number" step="0.0001" id="vrppdDepotLat" class="cell-inp" style="width: 82px;" placeholder="es. 45.4642" onchange="updateVrppdDepot('lat', this.value)"></span>
-                <span>Lon: <input type="number" step="0.0001" id="vrppdDepotLon" class="cell-inp" style="width: 82px;" placeholder="es. 9.1900" onchange="updateVrppdDepot('lon', this.value)"></span>
+              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span style="font-size: 18px;">🏠</span>
+                  <div>
+                    <span style="font-size: 12.5px; font-weight: 700; color: #38bdf8;">Nome Hub:</span>
+                    <input type="text" id="vrppdDepotName" class="cell-inp" style="width: 130px; margin-left: 6px; font-weight: 600;" placeholder="es. Hub Centrale" onchange="updateVrppdDepot('name', this.value)">
+                  </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; flex-wrap: wrap;">
+                  <span>Lat: <input type="number" step="0.0001" id="vrppdDepotLat" class="cell-inp" style="width: 82px;" placeholder="es. 45.4642" onchange="updateVrppdDepot('lat', this.value)"></span>
+                  <span>Lon: <input type="number" step="0.0001" id="vrppdDepotLon" class="cell-inp" style="width: 82px;" placeholder="es. 9.1900" onchange="updateVrppdDepot('lon', this.value)"></span>
+                </div>
               </div>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #38bdf8;">📦 Richieste Accoppiate di Ritiro & Consegna</h4>
-              <span id="vrppdReqCount" class="code-tag" style="color: #38bdf8; font-size: 11.5px;">-- richieste</span>
-            </div>
-            <div class="table-responsive" style="max-height: 250px; overflow-y: auto; margin-bottom: 16px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Richiesta / Merce</th>
-                    <th style="width: 75px;">Carico</th>
-                    <th>🟢 Ritiro (Nome, Lat, Lon)</th>
-                    <th>🟠 Consegna (Nome, Lat, Lon)</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="vrppdRequestsBody"></tbody>
-              </table>
-            </div>
-
-            <!-- Tabella Flotta VRPPD -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #34d399;">🚐 Flotta Mezzi VRPPD</h4>
-              <button class="btn btn-secondary btn-sm" onclick="addVrppdVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
-                + Aggiungi Veicolo
-              </button>
-            </div>
-            <div class="table-responsive" style="max-height: 190px; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Veicolo</th>
-                    <th style="width: 105px;">Portata Max (kg)</th>
-                    <th style="width: 95px;">Costo Fisso (€)</th>
-                    <th style="width: 95px;">Costo km (€)</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="vrppdVehiclesBody"></tbody>
-              </table>
-            </div>
-
-            <!-- Costo Chilometrico -->
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; background: rgba(14,22,38,0.7); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px;">
-              <span style="font-size: 12.5px; color: var(--text-secondary); font-weight: 600;">Costo Chilometrico Carburante/Usura:</span>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <input type="number" id="vrppdCostPerKm" class="cell-inp" step="0.05" min="0.4" max="5.0" value="1.25" style="width: 80px;" onchange="updateVrppdCostPerKm(this.value)">
-                <span style="font-size: 12px; color: var(--text-muted);">€ / km</span>
+            <!-- PASSO 2: Richieste Accoppiate Ritiro & Consegna -->
+            <div id="vrppdStep2Box" style="margin-bottom: 16px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="carp-step-badge">PASSO 2</span>
+                  <span class="carp-step-title">Richieste Accoppiate di Ritiro &amp; Consegna (PDP)</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span id="vrppdReqCount" class="code-tag" style="color: #38bdf8; font-size: 11.5px;">-- richieste</span>
+                  <button class="btn btn-secondary btn-sm" onclick="addVrppdRequestRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                    + Aggiungi Richiesta
+                  </button>
+                </div>
+              </div>
+              <div class="table-responsive" style="max-height: 270px; overflow-y: auto; margin-bottom: 16px; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Richiesta / Merce</th>
+                      <th style="width: 75px;">Carico</th>
+                      <th>🟢 Ritiro (Nome, Lat, Lon)</th>
+                      <th>🟠 Consegna (Nome, Lat, Lon)</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="vrppdRequestsBody"></tbody>
+                </table>
               </div>
             </div>
 
-            <div id="vrppdFleetCapacitySummary" style="font-size: 12px; padding: 8px 12px; border-radius: 6px; background: rgba(14,22,38,0.7); border: 1px solid var(--border-color); color: var(--text-secondary); margin-bottom: 14px;">
-              Capacità Flotta Totale: <b>-- kg</b> | Richieste Totali: <b>-- kg</b>
+            <!-- PASSO 3: Tabella Flotta VRPPD -->
+            <div id="vrppdStep3Box" style="margin-bottom: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="carp-step-badge">PASSO 3</span>
+                  <span class="carp-step-title">Flotta Mezzi VRPPD &amp; Portate</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="addVrppdVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                  + Aggiungi Veicolo
+                </button>
+              </div>
+              <div class="table-responsive" style="max-height: 220px; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Veicolo</th>
+                      <th style="width: 105px;">Portata Max (kg)</th>
+                      <th style="width: 95px;">Costo Fisso (€)</th>
+                      <th style="width: 95px;">Costo km (€)</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="vrppdVehiclesBody"></tbody>
+                </table>
+              </div>
+
+              <!-- Costo Chilometrico -->
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; background: rgba(14,22,38,0.7); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px;">
+                <span style="font-size: 12.5px; color: var(--text-secondary); font-weight: 600;">Costo Chilometrico Carburante/Usura:</span>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <input type="number" id="vrppdCostPerKm" class="cell-inp" step="0.05" min="0.4" max="5.0" value="1.25" style="width: 80px;" onchange="updateVrppdCostPerKm(this.value)">
+                  <span style="font-size: 12px; color: var(--text-muted);">€ / km</span>
+                </div>
+              </div>
+
+              <div id="vrppdFleetCapacitySummary" style="font-size: 12px; padding: 8px 12px; border-radius: 6px; background: rgba(14,22,38,0.7); border: 1px solid var(--border-color); color: var(--text-secondary); margin-bottom: 14px;">
+                Capacità Flotta Totale: <b>-- kg</b> | Richieste Totali: <b>-- kg</b>
+              </div>
             </div>
 
             <!-- Formulazione Matematica Accordion -->
@@ -2168,7 +2382,11 @@
           </div>
 
           <!-- Colonna Destra: KPI, Canvas Mappa e Report Veicoli VRPPD -->
-          <div>
+          <div id="vrppdStep4Box">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+              <span class="carp-step-badge">PASSO 4</span>
+              <span class="carp-step-title">Dashboard Risultati, Mappa &amp; Sequenza Tracciati</span>
+            </div>
             <div class="kpi-row">
               <div class="kpi-card">
                 <div class="kpi-label">Stato VRPPD</div>
@@ -2224,7 +2442,7 @@
             <button class="btn btn-secondary btn-sm" onclick="addMdvrpDepotRow()">+ Nuovo Deposito</button>
             <button class="btn btn-secondary btn-sm" onclick="addMdvrpCustomerRow()">+ Aggiungi Cliente</button>
             <button class="btn btn-secondary btn-sm" onclick="addMdvrpVehicleRow()">+ Aggiungi Veicolo</button>
-            <button id="btnSolveMdvrp" class="btn btn-primary btn-sm" onclick="solveMdvrp()">⚡ Risolvi MDVRP Multi-Sito</button>
+            <button id="btnSolveMdvrp" class="btn btn-primary btn-sm" style="font-weight: 800; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveMdvrp()">⚡ Risolvi MDVRP Multi-Sito</button>
           </div>
         </div>
 
@@ -2236,87 +2454,139 @@
           </div>
         </div>
 
+        <!-- Barra Flusso Guidato MDVRP -->
+        <div class="carp-workflow-bar">
+          <div>
+            <div class="carp-workflow-title">
+              🧭 Percorso Guidato Ottimizzazione MDVRP:
+            </div>
+            <div class="carp-stepper-pills">
+              <span class="carp-step-pill" onclick="document.getElementById('mdvrpStep1Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 1: Depositi Multipli">
+                <span class="step-num">1</span> Depositi Multipli
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('mdvrpStep2Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 2: Clienti & Domanda">
+                <span class="step-num">2</span> Clienti &amp; Merci
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('mdvrpStep3Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 3: Flotta per Deposito">
+                <span class="step-num">3</span> Flotta per Sede
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('mdvrpStep4Box')?.scrollIntoView({behavior:'smooth', block:'start'})" title="Vai al Passo 4: Mappa & Assegnazione">
+                <span class="step-num">4</span> Mappa &amp; Partizionamento
+              </span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; padding: 7px 12px; font-weight: 600;" onclick="addMdvrpDepotRow()">
+              + Nuovo Deposito
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; padding: 7px 12px; font-weight: 600;" onclick="addMdvrpCustomerRow()">
+              + Aggiungi Cliente
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" style="font-weight: 800; font-size: 13px; padding: 8px 16px; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveMdvrp()">
+              ⚡ Risolvi MDVRP Multi-Sito
+            </button>
+          </div>
+        </div>
+
         <div class="grid-2col">
           <!-- Colonna Sinistra: Tabelle Depositi, Clienti & Flotta -->
           <div>
-            <!-- Tabella Depositi / Magazzini -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #38bdf8;">🏢 Depositi & Magazzini di Base (Home Depots)</h4>
-              <button class="btn btn-secondary btn-sm" onclick="addMdvrpDepotRow()" style="font-size: 11.5px; padding: 4px 10px;">
-                + Aggiungi Deposito
-              </button>
-            </div>
-            <div class="table-responsive" style="max-height: 180px; overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Nome Deposito</th>
-                    <th style="width: 82px;">Lat</th>
-                    <th style="width: 82px;">Lon</th>
-                    <th style="width: 48px;">Colore</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="mdvrpDepotsBody"></tbody>
-              </table>
-            </div>
-
-            <!-- Tabella Clienti MDVRP -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #a78bfa;">📍 Clienti & Domanda Merci (kg)</h4>
-              <button class="btn btn-secondary btn-sm" onclick="addMdvrpCustomerRow()" style="font-size: 11.5px; padding: 4px 10px;">
-                + Aggiungi Cliente
-              </button>
-            </div>
-            <div class="table-responsive" style="max-height: 200px; overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Cliente / Indirizzo</th>
-                    <th style="width: 82px;">Lat</th>
-                    <th style="width: 82px;">Lon</th>
-                    <th style="width: 88px;">Carico (kg)</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="mdvrpCustomersBody"></tbody>
-              </table>
-            </div>
-
-            <!-- Tabella Flotta MDVRP Assegnata ai Depositi -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #34d399;">🚚 Flotta Mezzi per Deposito</h4>
-              <button class="btn btn-secondary btn-sm" onclick="addMdvrpVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
-                + Aggiungi Veicolo
-              </button>
-            </div>
-            <div class="table-responsive" style="max-height: 180px; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Veicolo</th>
-                    <th>Home Depot Base</th>
-                    <th style="width: 100px;">Portata Max (kg)</th>
-                    <th style="width: 90px;">Costo Fisso (€)</th>
-                    <th style="width: 90px;">Costo km (€)</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="mdvrpVehiclesBody"></tbody>
-              </table>
-            </div>
-
-            <!-- Costo Chilometrico MDVRP -->
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; background: rgba(14,22,38,0.7); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px;">
-              <span style="font-size: 12.5px; color: var(--text-secondary); font-weight: 600;">Costo Chilometrico Carburante/Usura:</span>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <input type="number" id="mdvrpCostPerKm" class="cell-inp" step="0.05" min="0.4" max="5.0" value="1.20" style="width: 80px;" onchange="updateMdvrpCostPerKm(this.value)">
-                <span style="font-size: 12px; color: var(--text-muted);">€ / km</span>
+            <!-- PASSO 1: Depositi & Magazzini di Base -->
+            <div id="mdvrpStep1Box" style="margin-bottom: 16px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="carp-step-badge">PASSO 1</span>
+                  <span class="carp-step-title">Depositi &amp; Magazzini di Base (Home Depots)</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="addMdvrpDepotRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                  + Aggiungi Deposito
+                </button>
+              </div>
+              <div class="table-responsive" style="max-height: 220px; overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Nome Deposito</th>
+                      <th style="width: 82px;">Lat</th>
+                      <th style="width: 82px;">Lon</th>
+                      <th style="width: 48px;">Colore</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="mdvrpDepotsBody"></tbody>
+                </table>
               </div>
             </div>
 
-            <div id="mdvrpFleetCapacitySummary" style="font-size: 12px; padding: 8px 12px; border-radius: 6px; background: rgba(14,22,38,0.7); border: 1px solid var(--border-color); color: var(--text-secondary); margin-bottom: 14px;">
-              Capacità Flotta Totale: <b>-- kg</b> | Domanda Clienti: <b>-- kg</b>
+            <!-- PASSO 2: Tabella Clienti MDVRP -->
+            <div id="mdvrpStep2Box" style="margin-bottom: 16px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="carp-step-badge">PASSO 2</span>
+                  <span class="carp-step-title">Destinatari Merci &amp; Domanda (Clienti)</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="addMdvrpCustomerRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                  + Aggiungi Cliente
+                </button>
+              </div>
+              <div class="table-responsive" style="max-height: 260px; overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Cliente / Indirizzo</th>
+                      <th style="width: 82px;">Lat</th>
+                      <th style="width: 82px;">Lon</th>
+                      <th style="width: 88px;">Carico (kg)</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="mdvrpCustomersBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- PASSO 3: Tabella Flotta MDVRP Assegnata ai Depositi -->
+            <div id="mdvrpStep3Box" style="margin-bottom: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="carp-step-badge">PASSO 3</span>
+                  <span class="carp-step-title">Flotta Mezzi per Deposito di Base</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="addMdvrpVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                  + Aggiungi Veicolo
+                </button>
+              </div>
+              <div class="table-responsive" style="max-height: 220px; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Veicolo</th>
+                      <th>Home Depot Base</th>
+                      <th style="width: 100px;">Portata Max (kg)</th>
+                      <th style="width: 90px;">Costo Fisso (€)</th>
+                      <th style="width: 90px;">Costo km (€)</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="mdvrpVehiclesBody"></tbody>
+                </table>
+              </div>
+
+              <!-- Costo Chilometrico MDVRP -->
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; background: rgba(14,22,38,0.7); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px;">
+                <span style="font-size: 12.5px; color: var(--text-secondary); font-weight: 600;">Costo Chilometrico Carburante/Usura:</span>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <input type="number" id="mdvrpCostPerKm" class="cell-inp" step="0.05" min="0.4" max="5.0" value="1.20" style="width: 80px;" onchange="updateMdvrpCostPerKm(this.value)">
+                  <span style="font-size: 12px; color: var(--text-muted);">€ / km</span>
+                </div>
+              </div>
+
+              <div id="mdvrpFleetCapacitySummary" style="font-size: 12px; padding: 8px 12px; border-radius: 6px; background: rgba(14,22,38,0.7); border: 1px solid var(--border-color); color: var(--text-secondary); margin-bottom: 14px;">
+                Capacità Flotta Totale: <b>-- kg</b> | Domanda Clienti: <b>-- kg</b>
+              </div>
             </div>
 
             <!-- Formulazione Matematica Accordion -->
@@ -2339,7 +2609,11 @@
           </div>
 
           <!-- Colonna Destra: KPI, Canvas Mappa e Report Veicoli MDVRP -->
-          <div>
+          <div id="mdvrpStep4Box">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+              <span class="carp-step-badge">PASSO 4</span>
+              <span class="carp-step-title">Dashboard Risultati, Mappa Stradale &amp; Partizionamento Territoriale</span>
+            </div>
             <div class="kpi-row">
               <div class="kpi-card">
                 <div class="kpi-label">Stato MDVRP</div>
@@ -2395,7 +2669,7 @@
             <button class="btn btn-secondary btn-sm" onclick="addPcarpStreetRow()">+ Aggiungi Via / Frequenza</button>
             <button class="btn btn-secondary btn-sm" onclick="addPcarpVehicleRow()">+ Aggiungi Veicolo</button>
             <button class="btn btn-secondary btn-sm" onclick="resetPcarp()">🔄 Ripristina Default</button>
-            <button id="btnSolvePcarp" class="btn btn-primary btn-sm" onclick="solvePcarp()">⚡ Risolvi Calendario Settimanale PCARP</button>
+            <button id="btnSolvePcarp" class="btn btn-primary btn-sm" style="font-weight: 800; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solvePcarp()">⚡ Risolvi Calendario Settimanale PCARP</button>
           </div>
         </div>
 
@@ -2404,6 +2678,36 @@
           <div>
             <b>A chi serve:</b> Aziende municipalizzate ed operatori ambientali che gestiscono la <b>raccolta differenziata porta a porta su base settimanale (Lunedì &mdash; Sabato)</b>.
             <b>Funzionamento:</b> Ottimizza i percorsi per ciascun giorno della settimana in base alle frazioni (Organico a giorni alterni, Carta, Plastica, Secco indifferenziato, Vetro). Bilancia i carichi di lavoro giornalieri sui compattatori evitando sovraccarichi di flotta.
+          </div>
+        </div>
+
+        <!-- Barra Flusso Guidato PCARP -->
+        <div class="carp-workflow-bar">
+          <div>
+            <div class="carp-workflow-title">
+              🧭 Percorso Guidato Ottimizzazione PCARP:
+            </div>
+            <div class="carp-stepper-pills">
+              <span class="carp-step-pill" onclick="document.getElementById('pcarpStep1Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 1: Flotta Compattatori">
+                <span class="step-num">1</span> Flotta Compattatori
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('pcarpStep2Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 2: Stradario & Calendario">
+                <span class="step-num">2</span> Stradario &amp; Calendario
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('pcarpStep3Box')?.scrollIntoView({behavior:'smooth', block:'start'})" title="Vai al Passo 3: Mappa & Bilanciamento">
+                <span class="step-num">3</span> Mappa &amp; Bilanciamento
+              </span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; padding: 7px 12px; font-weight: 600;" onclick="resetPcarp()">
+              🔄 Reset Default
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" style="font-weight: 800; font-size: 13px; padding: 8px 16px; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solvePcarp()">
+              ⚡ Risolvi Calendario PCARP
+            </button>
           </div>
         </div>
 
@@ -2422,53 +2726,67 @@
         <div class="grid-2col">
           <!-- Colonna Sinistra: Tabelle Flotta e Stradario Settimanale -->
           <div>
-            <!-- Tabella Flotta Compattatori PCARP -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #34d399;">🚛 Flotta Compattatori Settimanali</h4>
-              <button class="btn btn-secondary btn-sm" onclick="addPcarpVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
-                + Aggiungi Veicolo
-              </button>
-            </div>
-            <div class="table-responsive" style="max-height: 180px; overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Compattatore</th>
-                    <th style="width: 85px;">Portata (kg)</th>
-                    <th style="width: 85px;">Fisso (€)</th>
-                    <th style="width: 85px;">Costo (€/km)</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="pcarpVehiclesBody"></tbody>
-              </table>
+            <!-- PASSO 1: Tabella Flotta Compattatori PCARP -->
+            <div id="pcarpStep1Box" style="margin-bottom: 16px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="carp-step-badge">PASSO 1</span>
+                  <span class="carp-step-title">Flotta Compattatori Settimanali &amp; Portate</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="addPcarpVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                  + Aggiungi Veicolo
+                </button>
+              </div>
+              <div class="table-responsive" style="max-height: 220px; overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Compattatore</th>
+                      <th style="width: 85px;">Portata (kg)</th>
+                      <th style="width: 85px;">Fisso (€)</th>
+                      <th style="width: 85px;">Costo (€/km)</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="pcarpVehiclesBody"></tbody>
+                </table>
+              </div>
             </div>
 
-            <!-- Tabella Stradario & Calendario Giorni PCARP -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #38bdf8;">🛣️ Stradario & Giorni di Raccolta Assegnati</h4>
-              <button class="btn btn-secondary btn-sm" onclick="addPcarpStreetRow()" style="font-size: 11.5px; padding: 4px 10px;">
-                + Aggiungi Via
-              </button>
-            </div>
-            <div class="table-responsive" style="max-height: 320px; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Nome Via / Tratta</th>
-                    <th style="width: 70px;">Km</th>
-                    <th style="width: 75px;">Rifiuti (kg)</th>
-                    <th style="min-width: 140px;">Giorni di Raccolta</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="pcarpStreetsBody"></tbody>
-              </table>
+            <!-- PASSO 2: Tabella Stradario & Calendario Giorni PCARP -->
+            <div id="pcarpStep2Box" style="margin-bottom: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="carp-step-badge">PASSO 2</span>
+                  <span class="carp-step-title">Stradario &amp; Giorni di Raccolta (Frazioni Differenziata)</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="addPcarpStreetRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                  + Aggiungi Via
+                </button>
+              </div>
+              <div class="table-responsive" style="max-height: 320px; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Nome Via / Tratta</th>
+                      <th style="width: 70px;">Km</th>
+                      <th style="width: 75px;">Rifiuti (kg)</th>
+                      <th style="min-width: 140px;">Giorni di Raccolta</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="pcarpStreetsBody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
 
           <!-- Colonna Destra: Mappa e Riepilogo KPI Settimanale -->
-          <div>
+          <div id="pcarpStep3Box">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+              <span class="carp-step-badge">PASSO 3</span>
+              <span class="carp-step-title">Dashboard Risultati, Mappa Itinerari &amp; Bilanciamento Settimanale</span>
+            </div>
             <div class="map-card" style="margin-bottom: 14px;">
               <div class="map-header">
                 <span style="font-weight: 700; font-size: 13.5px; color: #38bdf8;">🗺️ Mappa Itinerari Calendario Differenziata (GIS)</span>
@@ -2523,7 +2841,7 @@
             <button class="btn btn-secondary btn-sm" onclick="addCarptwStreetRow()">+ Aggiungi Via con Orario</button>
             <button class="btn btn-secondary btn-sm" onclick="addCarptwVehicleRow()">+ Aggiungi Veicolo</button>
             <button class="btn btn-secondary btn-sm" onclick="resetCarptw()">🔄 Ripristina Default</button>
-            <button id="btnSolveCarptw" class="btn btn-primary btn-sm" onclick="solveCarptw()">⚡ Risolvi CARPTW con Finestre Orarie</button>
+            <button id="btnSolveCarptw" class="btn btn-primary btn-sm" style="font-weight: 800; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveCarptw()">⚡ Risolvi CARPTW con Finestre Orarie</button>
           </div>
         </div>
 
@@ -2535,75 +2853,131 @@
           </div>
         </div>
 
+        <!-- Barra Flusso Guidato CARPTW -->
+        <div class="carp-workflow-bar">
+          <div>
+            <div class="carp-workflow-title">
+              🧭 Percorso Guidato Ottimizzazione CARPTW:
+            </div>
+            <div class="carp-stepper-pills">
+              <span class="carp-step-pill" onclick="document.getElementById('carptwStep1Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 1: Turno Deposito">
+                <span class="step-num">1</span> Turno Deposito
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('carptwStep2Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 2: Flotta Compatibile ZTL">
+                <span class="step-num">2</span> Flotta ZTL
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('carptwStep3Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 3: Strade & Orari ZTL">
+                <span class="step-num">3</span> Strade &amp; Orari
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('carptwStep4Box')?.scrollIntoView({behavior:'smooth', block:'start'})" title="Vai al Passo 4: Mappa & Schedulazione">
+                <span class="step-num">4</span> Mappa &amp; Schedulazione
+              </span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; padding: 7px 12px; font-weight: 600;" onclick="resetCarptw()">
+              🔄 Reset Default
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" style="font-weight: 800; font-size: 13px; padding: 8px 16px; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveCarptw()">
+              ⚡ Risolvi CARPTW
+            </button>
+          </div>
+        </div>
+
         <div class="grid-2col">
           <!-- Colonna Sinistra: Flotta e Stradario con Finestre Orarie -->
           <div>
-            <!-- Parametri Turno Deposito CARPTW -->
-            <div style="display: flex; gap: 10px; margin-bottom: 14px; background: rgba(14,22,38,0.7); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 14px; font-size: 12px; align-items: center;">
-              <div>
-                <span style="color: var(--text-muted); display: block; margin-bottom: 2px;">Inizio Turno Deposito:</span>
-                <input type="text" id="carptwShiftStart" value="06:00" class="cell-inp" style="width: 70px; text-align: center;" onchange="updateCarptwDepotTimes()">
+            <!-- PASSO 1: Parametri Turno Deposito CARPTW -->
+            <div id="carptwStep1Box" class="depot-banner">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="carp-step-badge">PASSO 1</span>
+                  <span class="carp-step-title">Parametri Turno Deposito &amp; Velocità Mezzi</span>
+                </div>
               </div>
-              <div>
-                <span style="color: var(--text-muted); display: block; margin-bottom: 2px;">Fine Turno Limite:</span>
-                <input type="text" id="carptwShiftEnd" value="14:00" class="cell-inp" style="width: 70px; text-align: center;" onchange="updateCarptwDepotTimes()">
-              </div>
-              <div>
-                <span style="color: var(--text-muted); display: block; margin-bottom: 2px;">Velocità Urbana (km/h):</span>
-                <input type="number" id="carptwSpeed" value="25" min="10" max="60" class="cell-inp" style="width: 65px; text-align: center;" onchange="updateCarptwSpeed(this.value)">
+              <div style="display: flex; gap: 12px; font-size: 12px; align-items: center; flex-wrap: wrap;">
+                <div>
+                  <span style="color: var(--text-muted); display: block; margin-bottom: 2px;">Inizio Turno Deposito:</span>
+                  <input type="text" id="carptwShiftStart" value="06:00" class="cell-inp" style="width: 75px; text-align: center;" onchange="updateCarptwDepotTimes()">
+                </div>
+                <div>
+                  <span style="color: var(--text-muted); display: block; margin-bottom: 2px;">Fine Turno Limite:</span>
+                  <input type="text" id="carptwShiftEnd" value="14:00" class="cell-inp" style="width: 75px; text-align: center;" onchange="updateCarptwDepotTimes()">
+                </div>
+                <div>
+                  <span style="color: var(--text-muted); display: block; margin-bottom: 2px;">Velocità Urbana (km/h):</span>
+                  <input type="number" id="carptwSpeed" value="25" min="10" max="60" class="cell-inp" style="width: 70px; text-align: center;" onchange="updateCarptwSpeed(this.value)">
+                </div>
               </div>
             </div>
 
-            <!-- Tabella Flotta Veicoli CARPTW -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #34d399;">🚛 Flotta Mezzi Compatibili ZTL</h4>
-              <button class="btn btn-secondary btn-sm" onclick="addCarptwVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
-                + Aggiungi Veicolo
-              </button>
-            </div>
-            <div class="table-responsive" style="max-height: 180px; overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Veicolo</th>
-                    <th style="width: 85px;">Portata (kg)</th>
-                    <th style="width: 85px;">Fisso (€)</th>
-                    <th style="width: 85px;">Costo (€/km)</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="carptwVehiclesBody"></tbody>
-              </table>
+            <!-- PASSO 2: Tabella Flotta Veicoli CARPTW -->
+            <div id="carptwStep2Box" style="margin-bottom: 16px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="carp-step-badge">PASSO 2</span>
+                  <span class="carp-step-title">Flotta Mezzi Compatibili ZTL &amp; Portate</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="addCarptwVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                  + Aggiungi Veicolo
+                </button>
+              </div>
+              <div class="table-responsive" style="max-height: 220px; overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Veicolo</th>
+                      <th style="width: 85px;">Portata (kg)</th>
+                      <th style="width: 85px;">Fisso (€)</th>
+                      <th style="width: 85px;">Costo (€/km)</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="carptwVehiclesBody"></tbody>
+                </table>
+              </div>
             </div>
 
-            <!-- Tabella Strade con Finestre Orarie -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="font-size: 14px; color: #fbbf24;">⏱️ Vie con Fasce Orarie Tassative & ZTL</h4>
-              <button class="btn btn-secondary btn-sm" onclick="addCarptwStreetRow()" style="font-size: 11.5px; padding: 4px 10px;">
-                + Aggiungi Via
-              </button>
-            </div>
-            <div class="table-responsive" style="max-height: 320px; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
-              <table class="opt-table">
-                <thead>
-                  <tr>
-                    <th>Via / Destinazione</th>
-                    <th style="width: 60px;">Km</th>
-                    <th style="width: 70px;">Carico</th>
-                    <th style="width: 65px;">Inizio</th>
-                    <th style="width: 65px;">Fine</th>
-                    <th style="width: 65px;">Durata</th>
-                    <th>Motivo del Vincolo</th>
-                    <th style="width: 38px;"></th>
-                  </tr>
-                </thead>
-                <tbody id="carptwStreetsBody"></tbody>
-              </table>
+            <!-- PASSO 3: Tabella Strade con Finestre Orarie -->
+            <div id="carptwStep3Box" style="margin-bottom: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="carp-step-badge">PASSO 3</span>
+                  <span class="carp-step-title">Vie con Fasce Orarie Tassative &amp; Varchi ZTL</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="addCarptwStreetRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                  + Aggiungi Via
+                </button>
+              </div>
+              <div class="table-responsive" style="max-height: 320px; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table class="opt-table">
+                  <thead>
+                    <tr>
+                      <th>Via / Destinazione</th>
+                      <th style="width: 60px;">Km</th>
+                      <th style="width: 70px;">Carico</th>
+                      <th style="width: 65px;">Inizio</th>
+                      <th style="width: 65px;">Fine</th>
+                      <th style="width: 65px;">Durata</th>
+                      <th>Motivo del Vincolo</th>
+                      <th style="width: 38px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="carptwStreetsBody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
 
           <!-- Colonna Destra: Mappa e Risultati Temporali CARPTW -->
-          <div>
+          <div id="carptwStep4Box">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+              <span class="carp-step-badge">PASSO 4</span>
+              <span class="carp-step-title">Dashboard Risultati, Mappa Sequenza Temporale &amp; Schedulazione</span>
+            </div>
             <div class="map-card" style="margin-bottom: 14px;">
               <div class="map-header">
                 <span style="font-weight: 700; font-size: 13.5px; color: #fbbf24;">🗺️ Tracciati & Sequenza Temporale Servizio Vie</span>
@@ -2846,7 +3220,7 @@
             <button class="btn btn-secondary btn-sm" onclick="addCarpifStreetRow()">+ Aggiungi Via</button>
             <button class="btn btn-secondary btn-sm" onclick="addCarpifVehicleRow()">+ Aggiungi Veicolo</button>
             <button class="btn btn-secondary btn-sm" onclick="resetCarpif()">🔄 Ripristina Default</button>
-            <button id="btnSolveCarpif" class="btn btn-primary btn-sm" onclick="solveCarpif()">⚡ Risolvi CARPIF (Scarichi Intermedi)</button>
+            <button id="btnSolveCarpif" class="btn btn-primary btn-sm" style="font-weight: 800; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveCarpif()">⚡ Risolvi CARPIF (Scarichi Intermedi)</button>
           </div>
         </div>
 
@@ -2858,66 +3232,52 @@
           </div>
         </div>
 
-        <!-- Mappa Geografica Interattiva Leaflet CARPIF -->
-        <div style="margin-bottom: 24px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span style="font-size: 13.5px; font-weight: 700; color: #38bdf8;">🗺️ Stradario Interattivo CARPIF (OpenStreetMap & Impianti Intermedi)</span>
-            <span style="font-size: 12px; color: var(--text-muted);">Quadrante Conegliano-Vittorio & Impianti TMB</span>
+        <!-- Barra Flusso Guidato CARPIF -->
+        <div class="carp-workflow-bar">
+          <div>
+            <div class="carp-workflow-title">
+              🧭 Percorso Guidato Ottimizzazione CARPIF:
+            </div>
+            <div class="carp-stepper-pills">
+              <span class="carp-step-pill" onclick="document.getElementById('carpifStep1Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 1: Impianti Intermedi IF">
+                <span class="step-num">1</span> Impianti Intermedi IF
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('carpifStep2Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 2: Tratte Stradali">
+                <span class="step-num">2</span> Tratte Stradali
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('carpifStep3Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 3: Flotta Multi-Viaggio">
+                <span class="step-num">3</span> Flotta Compattatori
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('carpifStep4Box')?.scrollIntoView({behavior:'smooth', block:'start'})" title="Vai al Passo 4: Mappa & Risultati">
+                <span class="step-num">4</span> Mappa GIS &amp; Risparmio
+              </span>
+            </div>
           </div>
-          <div id="carpifMap" style="height: 480px; width: 100%; border-radius: 8px; border: 1px solid var(--border-color); background: #0f172a;"></div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; padding: 7px 12px; font-weight: 600;" onclick="resetCarpif()">
+              🔄 Reset Default
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" style="font-weight: 800; font-size: 13px; padding: 8px 16px; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveCarpif()">
+              ⚡ Risolvi CARPIF (Scarichi Intermedi)
+            </button>
+          </div>
         </div>
 
-        <!-- Sezione Risultati Ottimi & KPI Comparativi (Nascosta inizialmente) -->
-        <div id="carpifResultsCard" class="card" style="display: none; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(16, 185, 129, 0.4); margin-bottom: 24px;">
-          <div class="card-header" style="border-bottom: 1px solid rgba(16, 185, 129, 0.3);">
-            <div class="card-title">
-              <span class="icon">🏆</span>
-              <span style="color: #34d399;">Risultati CARPIF & Confronto Risparmio Flotta</span>
+        <!-- PASSO 1: Tabella Impianti Intermedi (IF) -->
+        <div id="carpifStep1Box" style="margin-bottom: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="carp-step-badge">PASSO 1</span>
+              <span class="carp-step-title">Strutture Intermedie (Intermediate Facilities - IF: TMB, Discariche, Silos)</span>
             </div>
-            <span class="badge-free" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border-color: rgba(16, 185, 129, 0.4);">
-              Efficienza Multi-Viaggio Dimostrata
-            </span>
+            <button class="btn btn-secondary btn-sm" onclick="addCarpifFacilityRow()" style="font-size: 11.5px; padding: 4px 10px;">
+              + Aggiungi Impianto IF
+            </button>
           </div>
-
-          <!-- KPI Comparativi: CARPIF vs CARP Tradizionale Senza IF -->
-          <div id="carpifKpiGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 14px; margin-bottom: 20px;">
-            <div class="kpi-card" style="border-left: 3px solid #38bdf8;">
-              <div class="kpi-label">Compattatori CARPIF</div>
-              <div class="kpi-val" id="carpifKpiVehUsed" style="color: #38bdf8;">--</div>
-              <small style="color: var(--text-muted); font-size: 11px;">Con scarichi intermedi</small>
-            </div>
-            <div class="kpi-card" style="border-left: 3px solid #ef4444;">
-              <div class="kpi-label">Compattatori Senza IF</div>
-              <div class="kpi-val" id="carpifKpiVehWithout" style="color: #ef4444;">--</div>
-              <small style="color: var(--text-muted); font-size: 11px;">CARP classico singolo viaggio</small>
-            </div>
-            <div class="kpi-card" style="border-left: 3px solid #10b981;">
-              <div class="kpi-label">Mezzi Risparmiati</div>
-              <div class="kpi-val" id="carpifKpiVehSaved" style="color: #10b981;">--</div>
-              <small id="carpifKpiVehSavedPct" style="color: var(--text-muted); font-size: 11px;">--% di flotta in meno</small>
-            </div>
-            <div class="kpi-card" style="border-left: 3px solid #f59e0b;">
-              <div class="kpi-label">Costi Fissi Risparmiati</div>
-              <div class="kpi-val" id="carpifKpiCapitalSaved" style="color: #f59e0b;">-- €</div>
-              <small style="color: var(--text-muted); font-size: 11px;">Capitale & ammortamento</small>
-            </div>
-            <div class="kpi-card" style="border-left: 3px solid #8b5cf6;">
-              <div class="kpi-label">Scarichi Intermedi Totali</div>
-              <div class="kpi-val" id="carpifKpiDumpsCount" style="color: #8b5cf6;">--</div>
-              <small style="color: var(--text-muted); font-size: 11px;">Soste agli impianti IF</small>
-            </div>
-          </div>
-
-          <!-- Tracciati Dettagliati per Veicolo e Singoli Viaggi -->
-          <div id="carpifRoutesContainer"></div>
-        </div>
-
-        <!-- 1. Tabella Impianti Intermedi (IF) -->
-        <div style="margin-bottom: 24px;">
-          <h4 style="font-size: 14px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">
-            1. Strutture Intermedie (Intermediate Facilities - IF: TMB, Discariche, Silos)
-          </h4>
-          <div class="table-container">
+          <div class="table-container" style="max-height: 240px; overflow-y: auto;">
             <table class="data-table">
               <thead>
                 <tr>
@@ -2936,12 +3296,18 @@
           </div>
         </div>
 
-        <!-- 2. Tabella Tratte Stradali CARPIF -->
-        <div style="margin-bottom: 24px;">
-          <h4 style="font-size: 14px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">
-            2. Tratte Stradali da Raccogliere (Archi del Grafo)
-          </h4>
-          <div class="table-container">
+        <!-- PASSO 2: Tabella Tratte Stradali CARPIF -->
+        <div id="carpifStep2Box" style="margin-bottom: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="carp-step-badge">PASSO 2</span>
+              <span class="carp-step-title">Tratte Stradali da Raccogliere (Archi del Grafo &amp; Domanda Rifiuti)</span>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="addCarpifStreetRow()" style="font-size: 11.5px; padding: 4px 10px;">
+              + Aggiungi Tratta
+            </button>
+          </div>
+          <div class="table-container" style="max-height: 280px; overflow-y: auto;">
             <table class="data-table">
               <thead>
                 <tr>
@@ -2961,12 +3327,18 @@
           </div>
         </div>
 
-        <!-- 3. Tabella Flotta Compattatori CARPIF -->
-        <div>
-          <h4 style="font-size: 14px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">
-            3. Flotta Compattatori Abilitata al Multi-Viaggio con Scarichi Intermedi
-          </h4>
-          <div class="table-container">
+        <!-- PASSO 3: Tabella Flotta Compattatori CARPIF -->
+        <div id="carpifStep3Box" style="margin-bottom: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="carp-step-badge">PASSO 3</span>
+              <span class="carp-step-title">Flotta Compattatori Abilitata al Multi-Viaggio con Scarichi Intermedi</span>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="addCarpifVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
+              + Aggiungi Veicolo
+            </button>
+          </div>
+          <div class="table-container" style="max-height: 220px; overflow-y: auto;">
             <table class="data-table">
               <thead>
                 <tr>
@@ -2983,6 +3355,67 @@
           </div>
         </div>
 
+        <!-- PASSO 4: Mappa Geografica & Risultati CARPIF -->
+        <div id="carpifStep4Box" style="margin-bottom: 24px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+            <span class="carp-step-badge">PASSO 4</span>
+            <span class="carp-step-title">Mappa Geografica GIS, Confronto Risparmio Mezzi &amp; Fogli di Marcia IF</span>
+          </div>
+
+          <!-- Mappa Geografica Interattiva Leaflet CARPIF -->
+          <div style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 13.5px; font-weight: 700; color: #38bdf8;">🗺️ Stradario Interattivo CARPIF (OpenStreetMap &amp; Impianti Intermedi)</span>
+              <span style="font-size: 12px; color: var(--text-muted);">Quadrante Conegliano-Vittorio &amp; Impianti TMB</span>
+            </div>
+            <div id="carpifMap" style="height: 480px; width: 100%; border-radius: 8px; border: 1px solid var(--border-color); background: #0f172a;"></div>
+          </div>
+
+          <!-- Sezione Risultati Ottimi & KPI Comparativi (Nascosta inizialmente) -->
+          <div id="carpifResultsCard" class="card" style="display: none; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(16, 185, 129, 0.4); margin-bottom: 24px;">
+            <div class="card-header" style="border-bottom: 1px solid rgba(16, 185, 129, 0.3);">
+              <div class="card-title">
+                <span class="icon">🏆</span>
+                <span style="color: #34d399;">Risultati CARPIF &amp; Confronto Risparmio Flotta</span>
+              </div>
+              <span class="badge-free" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border-color: rgba(16, 185, 129, 0.4);">
+                Efficienza Multi-Viaggio Dimostrata
+              </span>
+            </div>
+
+            <!-- KPI Comparativi: CARPIF vs CARP Tradizionale Senza IF -->
+            <div id="carpifKpiGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 14px; margin-bottom: 20px;">
+              <div class="kpi-card" style="border-left: 3px solid #38bdf8;">
+                <div class="kpi-label">Compattatori CARPIF</div>
+                <div class="kpi-val" id="carpifKpiVehUsed" style="color: #38bdf8;">--</div>
+                <small style="color: var(--text-muted); font-size: 11px;">Con scarichi intermedi</small>
+              </div>
+              <div class="kpi-card" style="border-left: 3px solid #ef4444;">
+                <div class="kpi-label">Compattatori Senza IF</div>
+                <div class="kpi-val" id="carpifKpiVehWithout" style="color: #ef4444;">--</div>
+                <small style="color: var(--text-muted); font-size: 11px;">CARP classico singolo viaggio</small>
+              </div>
+              <div class="kpi-card" style="border-left: 3px solid #10b981;">
+                <div class="kpi-label">Mezzi Risparmiati</div>
+                <div class="kpi-val" id="carpifKpiVehSaved" style="color: #10b981;">--</div>
+                <small id="carpifKpiVehSavedPct" style="color: var(--text-muted); font-size: 11px;">--% di flotta in meno</small>
+              </div>
+              <div class="kpi-card" style="border-left: 3px solid #f59e0b;">
+                <div class="kpi-label">Costi Fissi Risparmiati</div>
+                <div class="kpi-val" id="carpifKpiCapitalSaved" style="color: #f59e0b;">-- €</div>
+                <small style="color: var(--text-muted); font-size: 11px;">Capitale &amp; ammortamento</small>
+              </div>
+              <div class="kpi-card" style="border-left: 3px solid #8b5cf6;">
+                <div class="kpi-label">Scarichi Intermedi Totali</div>
+                <div class="kpi-val" id="carpifKpiDumpsCount" style="color: #8b5cf6;">--</div>
+                <small style="color: var(--text-muted); font-size: 11px;">Soste agli impianti IF</small>
+              </div>
+            </div>
+
+            <!-- Tracciati Dettagliati per Veicolo e Singoli Viaggi -->
+            <div id="carpifRoutesContainer"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -2998,7 +3431,7 @@
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="btn btn-secondary btn-sm" onclick="resetDcarp()">🔄 Ripristina Scenario Dinamico</button>
-            <button id="btnSolveDcarp" class="btn btn-primary btn-sm" onclick="solveDcarp()">🚨 Simula Evento & Ricalcola (Re-Optimization)</button>
+            <button id="btnSolveDcarp" class="btn btn-primary btn-sm" style="font-weight: 800; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveDcarp()">🚨 Simula Evento & Ricalcola (Re-Optimization)</button>
           </div>
         </div>
 
@@ -3010,10 +3443,45 @@
           </div>
         </div>
 
-        <!-- Selettore Evento di Trigger Dinamico -->
-        <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; margin-bottom: 20px;">
-          <div style="font-size: 13.5px; font-weight: 700; color: #f59e0b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">
-            ⚠️ Seleziona l'Evento Operativo Improvviso da Simulare in Tempo Reale:
+        <!-- Barra Flusso Guidato DCARP -->
+        <div class="carp-workflow-bar">
+          <div>
+            <div class="carp-workflow-title">
+              🧭 Percorso Guidato Ottimizzazione DCARP:
+            </div>
+            <div class="carp-stepper-pills">
+              <span class="carp-step-pill" onclick="document.getElementById('dcarpStep1Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 1: Evento Dinamico">
+                <span class="step-num">1</span> Evento Operativo
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('dcarpStep2Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 2: Flotta Live">
+                <span class="step-num">2</span> Flotta Live (Virtual Tasks)
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('dcarpStep3Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 3: Tratte Stradali">
+                <span class="step-num">3</span> Tratte &amp; Emergenze
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('dcarpStep4Box')?.scrollIntoView({behavior:'smooth', block:'start'})" title="Vai al Passo 4: Mappa & Re-Routing">
+                <span class="step-num">4</span> Mappa &amp; Re-Optimization
+              </span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; padding: 7px 12px; font-weight: 600;" onclick="resetDcarp()">
+              🔄 Reset Scenario
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" style="font-weight: 800; font-size: 13px; padding: 8px 16px; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solveDcarp()">
+              🚨 Simula Evento &amp; Ricalcola
+            </button>
+          </div>
+        </div>
+
+        <!-- PASSO 1: Selettore Evento di Trigger Dinamico -->
+        <div id="dcarpStep1Box" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+            <span class="carp-step-badge">PASSO 1</span>
+            <span class="carp-step-title">Seleziona l'Evento Operativo Improvviso da Simulare in Tempo Reale:</span>
           </div>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;" id="dcarpEventSelector">
             <div class="wizard-option-card selected" style="cursor: pointer; padding: 14px; border: 2px solid #38bdf8; border-radius: 8px; background: rgba(56, 189, 248, 0.1);" onclick="selectDcarpEvent('URGENT_DEMAND', this)">
@@ -3031,72 +3499,13 @@
           </div>
         </div>
 
-        <!-- Mappa Geografica Interattiva Leaflet DCARP -->
-        <div style="margin-bottom: 24px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span style="font-size: 13.5px; font-weight: 700; color: #38bdf8;">🗺️ Mappa Dinamica DCARP (Posizioni Live Mezzi, Tratte Congelate & Ricalcolate)</span>
-            <span style="font-size: 12px; color: var(--text-muted);">Sincronizzazione Real-Time Centrale Operativa</span>
+        <!-- PASSO 2: Tabella Flotta e Compiti Virtuali -->
+        <div id="dcarpStep2Box" style="margin-bottom: 24px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+            <span class="carp-step-badge">PASSO 2</span>
+            <span class="carp-step-title">Stato Attuale della Flotta (Compiti Virtuali al Minuto 75)</span>
           </div>
-          <div id="dcarpMap" style="height: 480px; width: 100%; border-radius: 8px; border: 1px solid var(--border-color); background: #0f172a;"></div>
-        </div>
-
-        <!-- Terminale Log Eventi Real-Time -->
-        <div style="margin-bottom: 24px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span style="font-size: 13.5px; font-weight: 700; color: #10b981;">💻 Cronologia Eventi & Log Re-Routing in Tempo Reale</span>
-            <span style="font-size: 12px; color: var(--text-muted);">Timestamp: Minuto 75 di turno operativo</span>
-          </div>
-          <div id="dcarpTerminalLog" style="background: #020617; border: 1px solid #1e293b; border-radius: 8px; padding: 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #cbd5e1; max-height: 180px; overflow-y: auto; line-height: 1.6;">
-            <span style="color: #64748b;">[In attesa di trigger evento dinamico...]</span>
-          </div>
-        </div>
-
-        <!-- Sezione Risultati Ottimi DCARP (Nascosta inizialmente) -->
-        <div id="dcarpResultsCard" class="card" style="display: none; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.4); margin-bottom: 24px;">
-          <div class="card-header" style="border-bottom: 1px solid rgba(56, 189, 248, 0.3);">
-            <div class="card-title">
-              <span class="icon">🛰️</span>
-              <span style="color: #38bdf8;">Piano Ricalcolato & Metriche di Disruption DCARP</span>
-            </div>
-            <span class="badge-free" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">
-              Re-Optimization in &lt; 1 sec
-            </span>
-          </div>
-
-          <!-- KPI Disruption -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 14px; margin-bottom: 20px;">
-            <div class="kpi-card" style="border-left: 3px solid #38bdf8;">
-              <div class="kpi-label">Stato Disruption</div>
-              <div class="kpi-val" id="dcarpKpiSeverity" style="color: #38bdf8;">--</div>
-              <small style="color: var(--text-muted); font-size: 11px;">Gravità dell'imprevisto</small>
-            </div>
-            <div class="kpi-card" style="border-left: 3px solid #10b981;">
-              <div class="kpi-label">Flotta Operativa</div>
-              <div class="kpi-val" id="dcarpKpiFleetPct" style="color: #10b981;">--%</div>
-              <small style="color: var(--text-muted); font-size: 11px;">Mezzi attivi residui</small>
-            </div>
-            <div class="kpi-card" style="border-left: 3px solid #f59e0b;">
-              <div class="kpi-label">Tratte Riassegnate</div>
-              <div class="kpi-val" id="dcarpKpiReassigned" style="color: #f59e0b;">--</div>
-              <small style="color: var(--text-muted); font-size: 11px;">Ricalcolo carichi orfani</small>
-            </div>
-            <div class="kpi-card" style="border-left: 3px solid #8b5cf6;">
-              <div class="kpi-label">Tratte Completate Pre-Evento</div>
-              <div class="kpi-val" id="dcarpKpiServedPre" style="color: #8b5cf6;">--</div>
-              <small style="color: var(--text-muted); font-size: 11px;">Stato congelato sicuro</small>
-            </div>
-          </div>
-
-          <!-- Dettaglio Percorsi Ricalcolati per Veicolo -->
-          <div id="dcarpRoutesContainer"></div>
-        </div>
-
-        <!-- 1. Tabella Flotta e Compiti Virtuali -->
-        <div style="margin-bottom: 24px;">
-          <h4 style="font-size: 14px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">
-            1. Stato Attuale della Flotta (Compiti Virtuali al Minuto 75)
-          </h4>
-          <div class="table-container">
+          <div class="table-container" style="max-height: 220px; overflow-y: auto;">
             <table class="data-table">
               <thead>
                 <tr>
@@ -3113,12 +3522,13 @@
           </div>
         </div>
 
-        <!-- 2. Tabella Tratte Stradali e Stato Dinamico -->
-        <div>
-          <h4 style="font-size: 14px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">
-            2. Tratte Stradali (Completate vs Da Servire vs Nuove Emergenze)
-          </h4>
-          <div class="table-container">
+        <!-- PASSO 3: Tabella Tratte Stradali e Stato Dinamico -->
+        <div id="dcarpStep3Box" style="margin-bottom: 24px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+            <span class="carp-step-badge">PASSO 3</span>
+            <span class="carp-step-title">Tratte Stradali (Completate vs Da Servire vs Nuove Emergenze)</span>
+          </div>
+          <div class="table-container" style="max-height: 280px; overflow-y: auto;">
             <table class="data-table">
               <thead>
                 <tr>
@@ -3137,6 +3547,73 @@
           </div>
         </div>
 
+        <!-- PASSO 4: Mappa Geografica, Log & Risultati DCARP -->
+        <div id="dcarpStep4Box" style="margin-bottom: 24px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+            <span class="carp-step-badge">PASSO 4</span>
+            <span class="carp-step-title">Mappa Dinamica Real-Time, Log Eventi &amp; Piano Ricalcolato (Re-Routing)</span>
+          </div>
+
+          <!-- Mappa Geografica Interattiva Leaflet DCARP -->
+          <div style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 13.5px; font-weight: 700; color: #38bdf8;">🗺️ Mappa Dinamica DCARP (Posizioni Live Mezzi, Tratte Congelate &amp; Ricalcolate)</span>
+              <span style="font-size: 12px; color: var(--text-muted);">Sincronizzazione Real-Time Centrale Operativa</span>
+            </div>
+            <div id="dcarpMap" style="height: 480px; width: 100%; border-radius: 8px; border: 1px solid var(--border-color); background: #0f172a;"></div>
+          </div>
+
+          <!-- Terminale Log Eventi Real-Time -->
+          <div style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 13.5px; font-weight: 700; color: #10b981;">💻 Cronologia Eventi &amp; Log Re-Routing in Tempo Reale</span>
+              <span style="font-size: 12px; color: var(--text-muted);">Timestamp: Minuto 75 di turno operativo</span>
+            </div>
+            <div id="dcarpTerminalLog" style="background: #020617; border: 1px solid #1e293b; border-radius: 8px; padding: 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #cbd5e1; max-height: 180px; overflow-y: auto; line-height: 1.6;">
+              <span style="color: #64748b;">[In attesa di trigger evento dinamico...]</span>
+            </div>
+          </div>
+
+          <!-- Sezione Risultati Ottimi DCARP (Nascosta inizialmente) -->
+          <div id="dcarpResultsCard" class="card" style="display: none; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.4); margin-bottom: 24px;">
+            <div class="card-header" style="border-bottom: 1px solid rgba(56, 189, 248, 0.3);">
+              <div class="card-title">
+                <span class="icon">🛰️</span>
+                <span style="color: #38bdf8;">Piano Ricalcolato &amp; Metriche di Disruption DCARP</span>
+              </div>
+              <span class="badge-free" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">
+                Re-Optimization in &lt; 1 sec
+              </span>
+            </div>
+
+            <!-- KPI Disruption -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 14px; margin-bottom: 20px;">
+              <div class="kpi-card" style="border-left: 3px solid #38bdf8;">
+                <div class="kpi-label">Stato Disruption</div>
+                <div class="kpi-val" id="dcarpKpiSeverity" style="color: #38bdf8;">--</div>
+                <small style="color: var(--text-muted); font-size: 11px;">Gravità dell'imprevisto</small>
+              </div>
+              <div class="kpi-card" style="border-left: 3px solid #10b981;">
+                <div class="kpi-label">Flotta Operativa</div>
+                <div class="kpi-val" id="dcarpKpiFleetPct" style="color: #10b981;">--%</div>
+                <small style="color: var(--text-muted); font-size: 11px;">Mezzi attivi residui</small>
+              </div>
+              <div class="kpi-card" style="border-left: 3px solid #f59e0b;">
+                <div class="kpi-label">Tratte Riassegnate</div>
+                <div class="kpi-val" id="dcarpKpiReassigned" style="color: #f59e0b;">--</div>
+                <small style="color: var(--text-muted); font-size: 11px;">Ricalcolo carichi orfani</small>
+              </div>
+              <div class="kpi-card" style="border-left: 3px solid #8b5cf6;">
+                <div class="kpi-label">Tratte Completate Pre-Evento</div>
+                <div class="kpi-val" id="dcarpKpiServedPre" style="color: #8b5cf6;">--</div>
+                <small style="color: var(--text-muted); font-size: 11px;">Stato congelato sicuro</small>
+              </div>
+            </div>
+
+            <!-- Dettaglio Percorsi Ricalcolati per Veicolo -->
+            <div id="dcarpRoutesContainer"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -5008,7 +5485,7 @@ min Z = ∑_{t=1}^{|T|} ∑_{k=1}^K [ c_f^k · y_k^t + ∑_{e ∈ R} c_e^s · x_
   <script src="i18n.js?v=20261116_1816"></script>
 
   <!-- Script Funzionalità -->
-  <script src="app.js?v=20261129_0650"></script>
+  <script src="app.js?v=20261129_0930"></script>
 
   <!-- Funzioni ausiliarie per il Modal OSM con Gestione Deposito -->
   <script>

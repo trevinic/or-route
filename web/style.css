@@ -305,7 +305,7 @@ header.app-header {
 
 .depot-banner {
   background: rgba(14, 22, 38, 0.7);
-  border: 1px solid var(--border-color);
+  border: 1px solid rgba(168, 85, 247, 0.35);
   border-radius: 8px;
   padding: 10px 14px;
   margin-bottom: 14px;
@@ -617,9 +617,15 @@ header.app-header {
 }
 
 /* Tables */
-.table-responsive {
+.table-responsive,
+.table-container {
   overflow-x: auto;
   max-width: 100%;
+}
+
+.table-container {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
 }
 
 table.opt-table {
@@ -629,8 +635,12 @@ table.opt-table {
   font-size: 13.5px;
 }
 
-table.opt-table th {
-  background: #0a1120;
+table.opt-table th,
+table.data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #0d182b;
   color: var(--text-muted);
   font-weight: 600;
   padding: 11px 13px;
@@ -2347,6 +2357,7 @@ footer.app-footer {
 /* =========================================================================
    FLUSSO GUIDATO USER-FRIENDLY MODELLO CARP (Punti 1-9)
    ========================================================================= */
+.model-workflow-bar,
 .carp-workflow-bar {
   background: linear-gradient(135deg, rgba(28, 16, 52, 0.96) 0%, rgba(15, 23, 42, 0.96) 100%);
   border: 1.5px solid rgba(168, 85, 247, 0.5);
@@ -2361,6 +2372,7 @@ footer.app-footer {
   box-shadow: 0 4px 20px rgba(147, 51, 234, 0.18);
 }
 
+.model-workflow-title,
 .carp-workflow-title {
   font-size: 11.5px;
   font-weight: 800;
@@ -2374,6 +2386,7 @@ footer.app-footer {
   text-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
 }
 
+.model-stepper-pills,
 .carp-stepper-pills {
   display: flex;
   align-items: center;
@@ -2382,6 +2395,7 @@ footer.app-footer {
   font-size: 11.5px;
 }
 
+.model-step-pill,
 .carp-step-pill {
   display: inline-flex;
   align-items: center;
@@ -2398,6 +2412,7 @@ footer.app-footer {
   box-shadow: 0 2px 6px rgba(147, 51, 234, 0.14);
 }
 
+.model-step-pill:hover,
 .carp-step-pill:hover {
   border-color: #c084fc;
   color: #ffffff;
@@ -2406,6 +2421,7 @@ footer.app-footer {
   transform: translateY(-1px);
 }
 
+.model-step-pill .step-num,
 .carp-step-pill .step-num {
   display: inline-flex;
   align-items: center;
@@ -2420,6 +2436,7 @@ footer.app-footer {
   box-shadow: 0 0 8px rgba(168, 85, 247, 0.6);
 }
 
+.model-step-arrow,
 .carp-step-arrow {
   color: #a855f7;
   font-size: 12px;
@@ -2428,13 +2445,14 @@ footer.app-footer {
 
 .carp-step-box {
   background: rgba(14, 22, 38, 0.82);
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  border: 1px solid rgba(168, 85, 247, 0.25);
   border-radius: 9px;
   padding: 12px 14px;
   margin-bottom: 14px;
 }
 
 /* Badge Flusso Guidato (Passo 1, 2, 3...) in Viola con Carattere Grassetto e Risalto Visivo */
+.step-badge,
 .carp-step-badge {
   display: inline-flex;
   align-items: center;
@@ -2453,18 +2471,21 @@ footer.app-footer {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
+.step-badge.green,
 .carp-step-badge.green {
   background: linear-gradient(135deg, rgba(147, 51, 234, 0.32) 0%, rgba(126, 34, 206, 0.48) 100%);
   border-color: #a855f7;
   color: #ffffff;
 }
 
+.step-badge.purple,
 .carp-step-badge.purple {
   background: linear-gradient(135deg, rgba(147, 51, 234, 0.32) 0%, rgba(126, 34, 206, 0.48) 100%);
   border-color: #a855f7;
   color: #ffffff;
 }
 
+.step-badge.amber,
 .carp-step-badge.amber {
   background: rgba(245, 158, 11, 0.18);
   border-color: rgba(251, 191, 36, 0.45);
@@ -2474,6 +2495,7 @@ footer.app-footer {
 }
 
 /* Titoli descrittivi del flusso in Viola Acceso e Grassetto */
+.step-title,
 .carp-step-title {
   color: #c084fc !important;
   font-weight: 800 !important;
