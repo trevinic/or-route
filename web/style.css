@@ -2557,6 +2557,70 @@ footer.app-footer {
   line-height: 1.4;
 }
 
+/* Allineamento equilibrato altezza tabelle Passo 4A e 4B con Passo 3 (fine colonna sinistra) */
+#carpStep4Box {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.carp-table-4a-wrap {
+  flex: 1.15 1 0px;
+  min-height: 380px;
+  overflow-y: auto;
+  margin-bottom: 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.carp-table-4a-wrap table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #0d182b;
+}
+
+.carp-table-4b-wrap {
+  flex: 1 1 0px;
+  min-height: 320px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.carp-table-4b-wrap table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #0d182b;
+}
+
+.carp-step4-bottom-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+@media (max-width: 1100px) {
+  #carpStep4Box {
+    height: auto;
+  }
+  .carp-table-4a-wrap {
+    flex: none;
+    height: 420px;
+    max-height: 55vh;
+  }
+  .carp-table-4b-wrap {
+    flex: none;
+    height: 360px;
+    max-height: 45vh;
+  }
+}
+
 @media print {
   .carp-compact-scroll {
     max-height: none !important;
