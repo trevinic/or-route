@@ -120,7 +120,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Foglio di Stile Personalizzato -->
-  <link rel="stylesheet" href="style.css?v=20261129_0635">
+  <link rel="stylesheet" href="style.css?v=20261129_0650">
 
   <!-- Libreria Cartografica Interattiva Leaflet GIS (OSM Stradario) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
@@ -1290,7 +1290,7 @@
              ================================================================= -->
         <div class="carp-workflow-bar">
           <div>
-            <div style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
+            <div class="carp-workflow-title">
               🧭 Percorso Guidato alla Costruzione dell'Ottimo:
             </div>
             <div class="carp-stepper-pills">
@@ -1339,12 +1339,12 @@
           <!-- Colonna Sinistra: Passo 1 (Deposito), Passo 2 (Carico & Storico), Passo 3 (Divisione Area) -->
           <div>
             <!-- PASSO 1: Base Operativa / Deposito Mezzi CARP -->
-            <div id="carpStep1Box" class="depot-banner" style="margin-bottom: 14px;">
+            <div id="carpStep1Box" class="depot-banner" style="margin-bottom: 14px; border-color: rgba(168, 85, 247, 0.35);">
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <span class="carp-step-badge green">PASSO 1</span>
+                <span class="carp-step-badge">PASSO 1</span>
                 <span style="font-size: 17px;">🏠</span>
                 <div>
-                  <span style="font-size: 12.5px; font-weight: 700; color: #34d399;">Base Operativa / Cantiere Deposito:</span>
+                  <span class="carp-step-title" style="font-size: 13px;">Base Operativa / Cantiere Deposito:</span>
                   <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('carp-depot')" title="Come funzionano il Cantiere Deposito (Nodo 0) e il Raccordo R0">?</button>
                   <input type="text" id="carpDepotName" class="cell-inp" style="width: 155px; margin-left: 6px; font-weight: 600;" placeholder="es. Base Operativa RSU" onchange="updateCarpDepot('name', this.value)">
                 </div>
@@ -1357,11 +1357,11 @@
             </div>
 
             <!-- PASSO 2: Quantità Rifiuti (Coefficienti per Singolo Passaggio vs Storico Aziendale) -->
-            <div id="carpStep2Box" class="carp-step-box" style="border-color: rgba(56, 189, 248, 0.35);">
+            <div id="carpStep2Box" class="carp-step-box" style="border-color: rgba(168, 85, 247, 0.35);">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
-                <div style="font-size: 13px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <div style="font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                   <span class="carp-step-badge">PASSO 2</span>
-                  <span>♻️ Quantità Rifiuti: Frazioni del Giro o Storico Reale</span>
+                  <span class="carp-step-title" style="font-size: 13px;">♻️ Quantità Rifiuti: Frazioni del Giro o Storico Reale</span>
                   <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('carp-fractions-kgm')" title="A quale intervallo temporale si riferiscono i coefficienti kg/m?">?</button>
                 </div>
                 <div style="display: flex; gap: 4px; flex-wrap: wrap;" id="carpPresetButtonsContainer">
@@ -1481,10 +1481,10 @@
             </div>
 
             <!-- PASSO 3: Gestione Chiara Estensione Mappa vs Divisione in Giorni (Punto 4) -->
-            <div id="carpStep3Box" class="carp-step-box" style="margin-bottom: 0;">
+            <div id="carpStep3Box" class="carp-step-box" style="margin-bottom: 0; border-color: rgba(168, 85, 247, 0.35);">
               <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap;">
-                <span class="carp-step-badge green">PASSO 3</span>
-                <span style="font-size: 13px; font-weight: 700; color: #e2e8f0;">🗺️ Divisione dell'Area Stradale (Ritaglio vs Giorni)</span>
+                <span class="carp-step-badge">PASSO 3</span>
+                <span class="carp-step-title" style="font-size: 13px;">🗺️ Divisione dell'Area Stradale (Ritaglio vs Giorni)</span>
               </div>
               <small style="color: var(--text-muted); font-size: 11px; display: block; line-height: 1.4; margin-bottom: 10px;">
                 Scegli se <b>ridurre il perimetro geografico</b> (escludendo vie lontane per un test rapido) oppure <b>mantenere tutte le vie dividendole in più giornate</b> lavorative:
@@ -1549,11 +1549,11 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                 <span class="carp-step-badge">PASSO 4A</span>
-                <h4 style="font-size: 14px; color: #38bdf8; display: flex; align-items: center; margin: 0;">
+                <h4 class="carp-step-title" style="font-size: 14px; display: flex; align-items: center; margin: 0;">
                   <span>🛣️ Rete Stradale &amp; Domanda Rifiuti (qt)</span>
                   <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('streets-file-import')" title="Guida all'importazione file Excel/CSV/TXT delle utenze e tratte viarie">?</button>
                 </h4>
-                <span id="carpStreetsCount" class="code-tag" style="font-size: 11.5px; color: #38bdf8;">-- tratte</span>
+                <span id="carpStreetsCount" class="code-tag" style="font-size: 11.5px; color: #c084fc; border-color: rgba(168, 85, 247, 0.45);">-- tratte</span>
               </div>
               <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
                 <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 9px; border-color: #38bdf8; color: #38bdf8;" onclick="triggerStreetsFileImport()" title="Carica file esterno (.xlsx, .xls, .csv, .txt tabulato) con utenze e vie">
@@ -1591,8 +1591,8 @@
             <!-- PASSO 4B: Tabella Flotta Compattatori RSU (Specifiche, Operatori & Costi) -->
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <span class="carp-step-badge green">PASSO 4B</span>
-                <h4 style="font-size: 14px; color: #34d399; display: flex; align-items: center; margin: 0;">
+                <span class="carp-step-badge">PASSO 4B</span>
+                <h4 class="carp-step-title" style="font-size: 14px; display: flex; align-items: center; margin: 0;">
                   <span>🚛 Flotta Mezzi: Portata &amp; Costi</span><button type="button" class="help-faq-btn" onclick="openFaqHelpModal('fleet-file-import')" title="Guida all'importazione file Excel/CSV/TXT della flotta">?</button>
                 </h4>
               </div>
@@ -1675,7 +1675,7 @@
              ================================================================= -->
         <div id="carpStep5Dashboard" style="border-top: 2px solid var(--border-color); padding-top: 18px;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
-            <h3 style="font-size: 16px; color: #38bdf8; margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <h3 class="carp-step-title" style="font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
               <span class="carp-step-badge">PASSO 5</span>
               <span>⚡ Dashboard Risultati Ottimizzazione CARP &amp; Cartografia GIS</span>
             </h3>
@@ -1821,8 +1821,8 @@
           <div id="carpStep6FleetReport" class="card" style="padding: 12px 14px; margin-bottom: 18px; background: rgba(9, 15, 29, 0.9);">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
               <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
-                <span class="carp-step-badge green">PASSO 6</span>
-                <h4 style="font-size: 14px; color: #34d399; margin: 0; display: flex; align-items: center; gap: 6px;">
+                <span class="carp-step-badge">PASSO 6</span>
+                <h4 class="carp-step-title" style="font-size: 14px; margin: 0; display: flex; align-items: center; gap: 6px;">
                   <span>📋</span> Tabella Comparativa Flotta &amp; Fogli di Marcia Compattatori
                   <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('driver-sheet')" title="Guida alla Tabella Comparativa Compattatori e al Foglio di Viaggio per l'Autista">?</button>
                 </h4>
@@ -5008,7 +5008,7 @@ min Z = ∑_{t=1}^{|T|} ∑_{k=1}^K [ c_f^k · y_k^t + ∑_{e ∈ R} c_e^s · x_
   <script src="i18n.js?v=20261116_1816"></script>
 
   <!-- Script Funzionalità -->
-  <script src="app.js?v=20261128_1505"></script>
+  <script src="app.js?v=20261129_0650"></script>
 
   <!-- Funzioni ausiliarie per il Modal OSM con Gestione Deposito -->
   <script>

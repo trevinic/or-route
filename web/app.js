@@ -4127,11 +4127,11 @@ function renderCarpRoAnalytics(data) {
   }
 
   panel.innerHTML = `
-    <div style="background: rgba(9, 15, 29, 0.94); border: 1px solid rgba(56, 189, 248, 0.38); border-radius: 10px; padding: 14px;">
+    <div style="background: rgba(9, 15, 29, 0.94); border: 1.5px solid rgba(168, 85, 247, 0.4); border-radius: 10px; padding: 14px;">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-          <span class="carp-step-badge purple">PASSO 7</span>
-          <h4 style="font-size: 14px; color: #38bdf8; margin: 0; display: flex; align-items: center; gap: 6px;">
+          <span class="carp-step-badge">PASSO 7</span>
+          <h4 class="carp-step-title" style="font-size: 14px; margin: 0; display: flex; align-items: center; gap: 6px;">
             <span>📐</span> Analisi Avanzata di Ricerca Operativa &amp; Guida alle Scelte Strategiche
             <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('ro-analytics-guide')" title="Guida completa ai concetti della dispensa di Ricerca Operativa e come usarli per proporre migliorie">?</button>
           </h4>

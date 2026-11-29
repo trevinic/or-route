@@ -2348,8 +2348,8 @@ footer.app-footer {
    FLUSSO GUIDATO USER-FRIENDLY MODELLO CARP (Punti 1-9)
    ========================================================================= */
 .carp-workflow-bar {
-  background: linear-gradient(135deg, rgba(14, 25, 45, 0.96) 0%, rgba(15, 35, 58, 0.92) 100%);
-  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  background: linear-gradient(135deg, rgba(28, 16, 52, 0.96) 0%, rgba(15, 23, 42, 0.96) 100%);
+  border: 1.5px solid rgba(168, 85, 247, 0.5);
   border-radius: 10px;
   padding: 12px 16px;
   margin-bottom: 18px;
@@ -2358,7 +2358,20 @@ footer.app-footer {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  box-shadow: 0 4px 16px rgba(2, 6, 23, 0.45);
+  box-shadow: 0 4px 20px rgba(147, 51, 234, 0.18);
+}
+
+.carp-workflow-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #c084fc;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
 }
 
 .carp-stepper-pills {
@@ -2372,40 +2385,45 @@ footer.app-footer {
 .carp-step-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
+  gap: 6px;
+  padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  color: #cbd5e1;
-  font-weight: 600;
+  background: rgba(88, 28, 135, 0.25);
+  border: 1.5px solid rgba(168, 85, 247, 0.45);
+  color: #f3e8ff;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
   transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(147, 51, 234, 0.14);
 }
 
 .carp-step-pill:hover {
-  border-color: #38bdf8;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.12);
+  border-color: #c084fc;
+  color: #ffffff;
+  background: rgba(168, 85, 247, 0.38);
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.45);
+  transform: translateY(-1px);
 }
 
 .carp-step-pill .step-num {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: rgba(56, 189, 248, 0.22);
-  color: #38bdf8;
-  font-size: 10.5px;
-  font-weight: 800;
+  background: #a855f7;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  box-shadow: 0 0 8px rgba(168, 85, 247, 0.6);
 }
 
 .carp-step-arrow {
-  color: #64748b;
-  font-size: 11px;
+  color: #a855f7;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .carp-step-box {
@@ -2416,37 +2434,51 @@ footer.app-footer {
   margin-bottom: 14px;
 }
 
+/* Badge Flusso Guidato (Passo 1, 2, 3...) in Viola con Carattere Grassetto e Risalto Visivo */
 .carp-step-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  background: rgba(56, 189, 248, 0.18);
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  color: #38bdf8;
-  font-size: 10px;
-  font-weight: 800;
+  justify-content: center;
+  gap: 5px;
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.32) 0%, rgba(126, 34, 206, 0.48) 100%);
+  border: 1.5px solid #a855f7;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 900;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  padding: 2px 7px;
-  border-radius: 4px;
+  letter-spacing: 0.8px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  box-shadow: 0 2px 8px rgba(147, 51, 234, 0.3);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
 .carp-step-badge.green {
-  background: rgba(16, 185, 129, 0.18);
-  border-color: rgba(52, 211, 153, 0.45);
-  color: #34d399;
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.32) 0%, rgba(126, 34, 206, 0.48) 100%);
+  border-color: #a855f7;
+  color: #ffffff;
+}
+
+.carp-step-badge.purple {
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.32) 0%, rgba(126, 34, 206, 0.48) 100%);
+  border-color: #a855f7;
+  color: #ffffff;
 }
 
 .carp-step-badge.amber {
   background: rgba(245, 158, 11, 0.18);
   border-color: rgba(251, 191, 36, 0.45);
   color: #fbbf24;
+  text-shadow: none;
+  box-shadow: none;
 }
 
-.carp-step-badge.purple {
-  background: rgba(168, 85, 247, 0.18);
-  border-color: rgba(192, 132, 252, 0.45);
-  color: #c084fc;
+/* Titoli descrittivi del flusso in Viola Acceso e Grassetto */
+.carp-step-title {
+  color: #c084fc !important;
+  font-weight: 800 !important;
+  text-shadow: 0 0 12px rgba(192, 132, 252, 0.3);
+  letter-spacing: 0.2px;
 }
 
 /* Box Evidenziato Calibrazione Storico Pesate (Punto 3) */
