@@ -631,8 +631,7 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     html = html.replace('"G-XXXXXXXXXX"', json.dumps(ga_id))
 
                 base_url = f"{site_url}/" if norm_path == "/" else f"{site_url}{norm_path}"
-                en_url = f"{base_url}?lang=en"
-                canonical_url = en_url if is_en else base_url
+                canonical_url = base_url
 
                 if is_en:
                     html = html.replace('<html lang="it">', '<html lang="en">', 1)
@@ -649,7 +648,27 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
                         'content="Piattaforma di Ricerca Operativa e solutori matematici MILP per ottimizzare percorsi stradali, raccolta rifiuti RSU e logistica flotte aziendali (CVRP, VRPTW, CARP, PCARP, CARPTW, EV-VRP, VRPPD, MDVRP) su mappe OpenStreetMap."',
                         f'content="{page_desc}"'
                     )
-                    tab_script = f'\n  <script>window.__INITIAL_SEO_TAB__ = "{route_meta["tab"]}";</script>'
+                    html = html.replace(
+                        '<meta property="og:title" content="OR-Route — Piattaforma di Ricerca Operativa &amp; Ottimizzazione Flotte">',
+                        f'<meta property="og:title" content="{page_title}">'
+                    )
+                    html = html.replace(
+                        '<meta property="og:description" content="Ottimizza percorsi logistici, raccolta rifiuti RSU e flotte elettriche con 10 modelli matematici MILP (CVRP, VRPTW, CARP, PCARP, EV-VRP, MDVRP) e grafo viario OpenStreetMap.">',
+                        f'<meta property="og:description" content="{page_desc}">'
+                    )
+                    html = html.replace(
+                        '<meta name="twitter:title" content="OR-Route — Ricerca Operativa &amp; Ottimizzazione Flotte Aziendali">',
+                        f'<meta name="twitter:title" content="{page_title}">'
+                    )
+                    html = html.replace(
+                        '<meta name="twitter:description" content="10 solutori matematici MILP (CVRP, VRPTW, CARP, PCARP, EV-VRP, MDVRP, DCARP) con importazione stradario OpenStreetMap e calcolo ROI/CO2.">',
+                        f'<meta name="twitter:description" content="{page_desc}">'
+                    )
+                    # Attivazione lato server (SSR) della sezione del modello richiesto
+                    target_tab = route_meta["tab"]
+                    html = html.replace('<section id="tab-selector">', '<section id="tab-selector" style="display: none;">', 1)
+                    html = html.replace(f'<section id="{target_tab}" style="display: none;">', f'<section id="{target_tab}">', 1)
+                    tab_script = f'\n  <script>window.__INITIAL_SEO_TAB__ = "{target_tab}";</script>'
                 else:
                     if is_en:
                         html = html.replace(
@@ -662,22 +681,15 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
                         )
                     tab_script = ""
 
-                old_canonical_block = (
-                    '  <link rel="canonical" href="https://or-route.com/">\n'
-                    '  <link rel="alternate" hreflang="it" href="https://or-route.com/">\n'
-                    '  <link rel="alternate" hreflang="en" href="https://or-route.com/?lang=en">\n'
-                    '  <link rel="alternate" hreflang="x-default" href="https://or-route.com/">'
+                html = html.replace(
+                    '<link rel="canonical" href="https://or-route.com/">',
+                    f'<link rel="canonical" href="{canonical_url}">{tab_script}',
+                    1
                 )
-                new_canonical_block = (
-                    f'  <link rel="canonical" href="{canonical_url}">\n'
-                    f'  <link rel="alternate" hreflang="it" href="{base_url}">\n'
-                    f'  <link rel="alternate" hreflang="en" href="{en_url}">\n'
-                    f'  <link rel="alternate" hreflang="x-default" href="{base_url}">{tab_script}'
-                )
-                html = html.replace(old_canonical_block, new_canonical_block)
                 html = html.replace(
                     '<meta property="og:url" content="https://or-route.com/">',
-                    f'<meta property="og:url" content="{canonical_url}">'
+                    f'<meta property="og:url" content="{canonical_url}">',
+                    1
                 )
 
                 self.send_response(200)
@@ -703,14 +715,6 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     html = html.replace(
                         'content="Invia le tue richieste, segnalazioni o suggerimenti per la piattaforma OR-Route di Ricerca Operativa e ottimizzazione flotte aziendali."',
                         'content="Send inquiries, technical support requests, or feature suggestions to the OR-Route Operations Research and fleet optimization platform team."'
-                    )
-                    html = html.replace(
-                        '<link rel="canonical" href="https://or-route.com/contatti">',
-                        '<link rel="canonical" href="https://or-route.com/contatti?lang=en">'
-                    )
-                    html = html.replace(
-                        '<meta property="og:url" content="https://or-route.com/contatti">',
-                        '<meta property="og:url" content="https://or-route.com/contatti?lang=en">'
                     )
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
