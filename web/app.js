@@ -8292,6 +8292,8 @@ function renderCarpLeafletMap(cfg, res) {
   }
   map._carpLayers = L.layerGroup().addTo(map);
   const layerGroup = map._carpLayers;
+  if (!State.carpHiddenVehicles) State.carpHiddenVehicles = {};
+  if (map._carpVehCtl) { try { map.removeControl(map._carpVehCtl); } catch (_) {} map._carpVehCtl = null; }
 
   if (!cfg || !cfg.nodes || cfg.nodes.length === 0) return;
 
@@ -8466,11 +8468,16 @@ function renderCarpLeafletMap(cfg, res) {
   if (res && res.vehicles) {
     const vColors = ['#2563eb', '#16a34a', '#dc2626', '#9333ea', '#ea580c', '#0891b2', '#d97706', '#4f46e5', '#059669', '#be123c'];
     let vIdx = 0;
+    const vehicleOverlays = {};
 
     Object.entries(res.vehicles).forEach(([vName, vInfo]) => {
       if (!vInfo.used) return;
       const vColor = vColors[vIdx % vColors.length];
       vIdx++;
+      const vGroup = L.layerGroup();
+      vehicleOverlays[`<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${vColor};margin-right:5px;vertical-align:middle;"></span>${vName}`] = vGroup;
+      if (!State.carpHiddenVehicles[vName]) vGroup.addTo(layerGroup);
+      vGroup._vName = vName;
 
       const movements = vInfo.movements || [];
       let stepIdx = 1;
@@ -8505,7 +8512,7 @@ function renderCarpLeafletMap(cfg, res) {
           opacity: isService ? 0.95 : 0.8,
           dashArray: isService ? null : '7, 6',
           lineCap: 'round'
-        }).addTo(layerGroup);
+        }).addTo(vGroup);
 
         const popupText = `
           <b>🚛 ${vName} &mdash; TAPPA #${stepIdx}</b><br>
@@ -8532,7 +8539,7 @@ function renderCarpLeafletMap(cfg, res) {
                   })
                 }
               ]
-            }).addTo(layerGroup);
+            }).addTo(vGroup);
           } catch (_) {}
         }
 
@@ -8546,12 +8553,23 @@ function renderCarpLeafletMap(cfg, res) {
             iconSize: [22, 22],
             iconAnchor: [11, 11]
           });
-          L.marker(midPt, { icon: badgeIcon }).addTo(layerGroup).bindPopup(popupText);
+          L.marker(midPt, { icon: badgeIcon }).addTo(vGroup).bindPopup(popupText);
         }
 
         stepIdx++;
       });
     });
+
+    // Pannello per mostrare/nascondere i singoli tracciati dei mezzi
+    if (map._carpVehCtl) { try { map.removeControl(map._carpVehCtl); } catch (_) {} map._carpVehCtl = null; }
+    if (Object.keys(vehicleOverlays).length > 0) {
+      const ctl = L.control.layers(null, vehicleOverlays, { position: 'topright', collapsed: false });
+      ctl.addTo(map);
+      map._carpVehCtl = ctl;
+      map.off('overlayadd overlayremove');
+      map.on('overlayadd', ev => { if (ev.layer._vName) delete State.carpHiddenVehicles[ev.layer._vName]; });
+      map.on('overlayremove', ev => { if (ev.layer._vName) State.carpHiddenVehicles[ev.layer._vName] = true; });
+    }
   }
 
   // Centratura mappa su tutta l'estensione geografica
