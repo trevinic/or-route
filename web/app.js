@@ -2015,11 +2015,40 @@ function getOrCreateLeafletMap(mapId) {
   return map;
 }
 
+// Pannello "mostra/nascondi tracciato per mezzo" condiviso da tutte le mappe Leaflet
+function resetVehicleToggle(map) {
+  if (map._vehCtl) { try { map.removeControl(map._vehCtl); } catch (_) {} map._vehCtl = null; }
+  map._vehOverlays = {};
+}
+function makeVehicleGroup(map, mapKey, name, color, parentGroup) {
+  if (!State.vehHidden) State.vehHidden = {};
+  if (!State.vehHidden[mapKey]) State.vehHidden[mapKey] = {};
+  if (!map._vehOverlays) map._vehOverlays = {};
+  const key = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${color};margin-right:5px;vertical-align:middle;"></span>${name}`;
+  let g = map._vehOverlays[key];
+  if (!g) {
+    g = L.layerGroup();
+    g._vName = name;
+    map._vehOverlays[key] = g;
+    if (!State.vehHidden[mapKey][name]) g.addTo(parentGroup);
+  }
+  return g;
+}
+function finalizeVehicleToggle(map, mapKey) {
+  if (map._vehCtl) { try { map.removeControl(map._vehCtl); } catch (_) {} map._vehCtl = null; }
+  if (!map._vehOverlays || Object.keys(map._vehOverlays).length === 0) return;
+  map._vehCtl = L.control.layers(null, map._vehOverlays, { position: 'topleft', collapsed: false }).addTo(map);
+  map.off('overlayadd.veh overlayremove.veh');
+  map.on('overlayadd.veh', ev => { if (ev.layer._vName && State.vehHidden[mapKey]) delete State.vehHidden[mapKey][ev.layer._vName]; });
+  map.on('overlayremove.veh', ev => { if (ev.layer._vName && State.vehHidden[mapKey]) State.vehHidden[mapKey][ev.layer._vName] = true; });
+}
+
 function renderLeafletRouteMap(mapId, type, config, solution) {
   const map = getOrCreateLeafletMap(mapId);
   if (!map || !config) return;
 
   map._routeLayerGroup.clearLayers();
+  resetVehicleToggle(map);
   const bounds = L.latLngBounds();
 
   function addPoint(lat, lon) {
@@ -2162,7 +2191,7 @@ function renderLeafletRouteMap(mapId, type, config, solution) {
             weight: 4,
             opacity: 0.9,
             lineJoin: 'round'
-          }).addTo(map._routeLayerGroup);
+          }).addTo(makeVehicleGroup(map, mapId, `${vName} (${dName})`, color, map._routeLayerGroup));
           polyline.bindTooltip(`<b>${vName} (${dName})</b><br>Carico: ${vInfo.total_load} kg | Km: ${vInfo.total_km} km | Costo: ${vInfo.cost} €`, { sticky: true });
         });
       });
@@ -2185,7 +2214,7 @@ function renderLeafletRouteMap(mapId, type, config, solution) {
             weight: 4,
             opacity: 0.9,
             lineJoin: 'round'
-          }).addTo(map._routeLayerGroup);
+          }).addTo(makeVehicleGroup(map, mapId, vName, color, map._routeLayerGroup));
           polyline.bindTooltip(`<b>${vName}</b> &mdash; Carico: ${vInfo.total_load} kg (${vInfo.total_km} km, ${vInfo.total_wait_min} min attesa)`, { sticky: true });
         }
       });
@@ -2218,7 +2247,7 @@ function renderLeafletRouteMap(mapId, type, config, solution) {
             weight: 4,
             opacity: 0.9,
             lineJoin: 'round'
-          }).addTo(map._routeLayerGroup);
+          }).addTo(makeVehicleGroup(map, mapId, v.name || v.id || ('Mezzo ' + (vIdx + 1)), color, map._routeLayerGroup));
           polyline.bindTooltip(`<b>${v.name || v.id || ('Mezzo ' + (vIdx + 1))}</b> (${v.route_nodes.length} tappe)`, { sticky: true });
         }
       });
@@ -2238,13 +2267,14 @@ function renderLeafletRouteMap(mapId, type, config, solution) {
             weight: 4,
             opacity: 0.9,
             lineJoin: 'round'
-          }).addTo(map._routeLayerGroup);
+          }).addTo(makeVehicleGroup(map, mapId, vName, color, map._routeLayerGroup));
           const totalLoad = vInfo.total_demand || vInfo.total_load || vInfo.total_collected || 0;
           polyline.bindTooltip(`<b>${vName}</b> &mdash; Carico: ${totalLoad} kg (${latLngs.length} fermate)`, { sticky: true });
         }
       });
     }
   }
+  finalizeVehicleToggle(map, mapId);
 
   // 6. CENTRATURA AUTOMATICA SULLE COORDINATE
   if (bounds.isValid()) {
@@ -7858,32 +7888,57 @@ function renderCarpifLeafletMap(cfg, res) {
     }
   });
 
-  // Se ci sono risultati, disegna i percorsi colorati per veicolo
+  // Se ci sono risultati, disegna i percorsi colorati per veicolo (attivabili/disattivabili)
   if (res && res.vehicles) {
-    const colors = ['#38bdf8', '#f59e0b', '#ec4899', '#8b5cf6'];
+    const colors = ['#38bdf8', '#f59e0b', '#ec4899', '#8b5cf6', '#22c55e', '#ef4444'];
+    const nodeCoord = {};
+    nodeCoord[depot.id !== undefined ? depot.id : 0] = [depot.lat, depot.lon];
+    (cfg.streets || []).forEach(s => {
+      if (s.lat1 && s.lon1) nodeCoord[s.u] = [s.lat1, s.lon1];
+      if (s.lat2 && s.lon2) nodeCoord[s.v] = [s.lat2, s.lon2];
+    });
+    (cfg.intermediate_facilities || []).forEach(f => { nodeCoord[f.id] = [f.lat, f.lon]; });
+    const streetById = {};
+    (cfg.streets || []).forEach(s => { streetById[s.id] = s; });
+    const overlays = {};
+    if (!State.vehHidden) State.vehHidden = {};
+    if (!State.vehHidden.carpifMap) State.vehHidden.carpifMap = {};
     let cIdx = 0;
     Object.keys(res.vehicles).forEach(vname => {
       const v = res.vehicles[vname];
       if (!v.used) return;
       const vehColor = colors[cIdx % colors.length];
       cIdx++;
+      const g = L.layerGroup();
+      g._vName = vname;
+      overlays[`<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${vehColor};margin-right:5px;vertical-align:middle;"></span>${vname}`] = g;
+      if (!State.vehHidden.carpifMap[vname]) g.addTo(map);
 
       (v.movements || []).forEach(m => {
-        // Disegna collegamento per movimenti di transito verso IF o servizio
+        const pa = nodeCoord[m.from_node], pb = nodeCoord[m.to_node];
+        if (m.type === 'SERVIZIO') {
+          const st = streetById[m.street_id];
+          const pts = st && st.lat1 ? [[st.lat1, st.lon1], [st.lat2, st.lon2]] : (pa && pb ? [pa, pb] : null);
+          if (pts) L.polyline(pts, { color: vehColor, weight: 6, opacity: 0.95 }).addTo(g)
+            .bindTooltip(`${vname} • ${m.street_name || ''} (${m.demand_kg} kg)`, { sticky: true });
+        } else if (pa && pb && m.type !== 'SCARICO_IF') {
+          L.polyline([pa, pb], { color: vehColor, weight: 3, opacity: 0.7, dashArray: '7, 6' }).addTo(g)
+            .bindTooltip(`${vname} • ${m.description || m.type}`, { sticky: true });
+        }
         if (m.type === 'TRANSITO_IF' || m.type === 'SCARICO_IF') {
-          // Trova la struttura
           const fac = (cfg.intermediate_facilities || []).find(f => f.id === m.facility_id || f.id === m.to_node);
           if (fac) {
-            L.circleMarker([fac.lat, fac.lon], {
-              radius: 12,
-              color: '#34d399',
-              fillColor: '#10b981',
-              fillOpacity: 0.8
-            }).addTo(map).bindPopup(`<b>Scarico ${vname}</b><br>${m.description}`);
+            L.circleMarker([fac.lat, fac.lon], { radius: 12, color: '#34d399', fillColor: '#10b981', fillOpacity: 0.8 })
+              .addTo(g).bindPopup(`<b>Scarico ${vname}</b><br>${m.description}`);
           }
         }
       });
     });
+    if (Object.keys(overlays).length) {
+      L.control.layers(null, overlays, { position: 'topleft', collapsed: false }).addTo(map);
+      map.on('overlayadd', ev => { if (ev.layer._vName) delete State.vehHidden.carpifMap[ev.layer._vName]; });
+      map.on('overlayremove', ev => { if (ev.layer._vName) State.vehHidden.carpifMap[ev.layer._vName] = true; });
+    }
   }
 }
 
@@ -8194,6 +8249,50 @@ function renderDcarpLeafletMap(cfg, res) {
         weight: 7,
         opacity: 0.95
       }).addTo(map).bindPopup(`<b style="color:#f97316;">🚨 TRATTA URGENTE INSERITA</b><br>${ev.data.name}<br>Domanda: ${ev.data.demand_kg} kg`);
+    }
+  }
+
+  // Tracciati dei mezzi ricalcolati (attivabili/disattivabili)
+  if (res && res.vehicles) {
+    const colors = ['#38bdf8', '#f59e0b', '#ec4899', '#8b5cf6', '#22c55e', '#ef4444'];
+    const nodeCoord = {};
+    nodeCoord[depot.id !== undefined ? depot.id : 0] = [depot.lat, depot.lon];
+    (cfg.streets || []).forEach(s => {
+      if (s.lat1 && s.lon1) nodeCoord[s.u] = [s.lat1, s.lon1];
+      if (s.lat2 && s.lon2) nodeCoord[s.v] = [s.lat2, s.lon2];
+    });
+    const streetById = {};
+    (cfg.streets || []).forEach(s => { streetById[s.id] = s; });
+    if (!State.vehHidden) State.vehHidden = {};
+    if (!State.vehHidden.dcarpMap) State.vehHidden.dcarpMap = {};
+    const overlays = {};
+    let cIdx = 0;
+    Object.keys(res.vehicles).forEach(vid => {
+      const v = res.vehicles[vid];
+      const name = v.vehicle_name || vid;
+      const col = colors[cIdx % colors.length];
+      cIdx++;
+      const g = L.layerGroup();
+      g._vName = name;
+      overlays[`<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${col};margin-right:5px;vertical-align:middle;"></span>${name}`] = g;
+      if (!State.vehHidden.dcarpMap[name]) g.addTo(map);
+      (v.movements || []).forEach(m => {
+        const pa = nodeCoord[m.from_node], pb = nodeCoord[m.to_node];
+        if (m.type === 'SERVIZIO' || m.type === 'SERVIZIO_URGENTE') {
+          const st = streetById[m.street_id];
+          const pts = st && st.lat1 ? [[st.lat1, st.lon1], [st.lat2, st.lon2]] : (pa && pb ? [pa, pb] : null);
+          if (pts) L.polyline(pts, { color: col, weight: 6, opacity: 0.95 }).addTo(g)
+            .bindTooltip(`${name} • ${m.street_name || ''}`, { sticky: true });
+        } else if (pa && pb && m.type !== 'AVARIA_STOP') {
+          L.polyline([pa, pb], { color: col, weight: 3, opacity: 0.7, dashArray: '7, 6' }).addTo(g)
+            .bindTooltip(`${name} • ${m.description || m.type}`, { sticky: true });
+        }
+      });
+    });
+    if (Object.keys(overlays).length) {
+      L.control.layers(null, overlays, { position: 'topleft', collapsed: false }).addTo(map);
+      map.on('overlayadd', ev => { if (ev.layer._vName) delete State.vehHidden.dcarpMap[ev.layer._vName]; });
+      map.on('overlayremove', ev => { if (ev.layer._vName) State.vehHidden.dcarpMap[ev.layer._vName] = true; });
     }
   }
 }
