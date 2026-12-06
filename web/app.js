@@ -4049,7 +4049,7 @@ async function solveCarp() {
       sumCard.style.boxShadow = '0 0 18px rgba(52, 211, 153, 0.15)';
     }
 
-    // Renderizza il Pannello Analisi Avanzata Ricerca Operativa (Cap. 3, 4, 6, 7, 8 RO_displat)
+    // Renderizza il Pannello Analisi Avanzata Ricerca Operativa
     renderCarpRoAnalytics(data);
 
     // Render report veicoli (Tabella Comparativa Flotta del Layout 2)
@@ -4163,18 +4163,18 @@ function renderCarpRoAnalytics(data) {
           <span class="carp-step-badge">PASSO 7</span>
           <h4 class="carp-step-title" style="font-size: 14px; margin: 0; display: flex; align-items: center; gap: 6px;">
             <span>📐</span> Analisi Avanzata di Ricerca Operativa &amp; Guida alle Scelte Strategiche
-            <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('ro-analytics-guide')" title="Guida completa ai concetti della dispensa di Ricerca Operativa e come usarli per proporre migliorie">?</button>
+            <button type="button" class="help-faq-btn" onclick="openFaqHelpModal('ro-analytics-guide')" title="Guida completa ai concetti della Ricerca Operativa e come usarli per proporre migliorie">?</button>
           </h4>
         </div>
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-          <span class="code-tag" style="color: #34d399; font-size: 10px;">Lower Bound &amp; 2-Opt (Cap. 8)</span>
-          <span class="code-tag" style="color: #fbbf24; font-size: 10px;">Min-Max &amp; Knapsack (Cap. 4)</span>
-          <span class="code-tag" style="color: #c084fc; font-size: 10px;">Matching &amp; Prezzi Ombra (Cap. 3, 6, 7)</span>
+          <span class="code-tag" style="color: #34d399; font-size: 10px;">Lower Bound &amp; 2-Opt</span>
+          <span class="code-tag" style="color: #fbbf24; font-size: 10px;">Min-Max &amp; Knapsack</span>
+          <span class="code-tag" style="color: #c084fc; font-size: 10px;">Matching &amp; Prezzi Ombra</span>
         </div>
       </div>
 
       <div style="font-size: 11.5px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.45; background: rgba(56, 189, 248, 0.07); border-radius: 6px; padding: 7px 10px;">
-        📖 <b>Come leggere questa analisi:</b> ogni riquadro collega i numeri appena calcolati ai <b>teoremi della dispensa di Ricerca Operativa</b> e ti indica <b>quale proposta migliorativa o quale modello successivo</b> presentare al Comune o alla Direzione Operativa.
+        📖 <b>Come leggere questa analisi:</b> ogni riquadro collega i numeri appena calcolati ai <b>principi della Ricerca Operativa</b> e ti indica <b>quale proposta migliorativa o quale modello successivo</b> presentare al Comune o alla Direzione Operativa.
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; margin-bottom: 14px;">
@@ -4182,7 +4182,7 @@ function renderCarpRoAnalytics(data) {
         <div style="background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 8px; padding: 11px; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <div style="font-size: 12px; font-weight: 700; color: #38bdf8; margin-bottom: 6px;">
-              ① Lower Bound &amp; Ricerca Locale 2-Opt (Cap. 4.2, 8.2 &amp; 8.4)
+              ① Lower Bound &amp; Ricerca Locale 2-Opt
             </div>
             <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
               <div>Lower Bound Teorico ($LB$): <b style="color: #e2e8f0;">${(ro.lower_bound_total || 0).toFixed(2)} €</b> <small style="color:var(--text-muted);">(Serv: ${(ro.lb_service_cost||0).toFixed(0)}€ + Flotta: ${(ro.lb_fixed_cost||0).toFixed(0)}€ + Parità: ${(ro.lb_deadhead_cost||0).toFixed(0)}€)</small></div>
@@ -4190,7 +4190,7 @@ function renderCarpRoAnalytics(data) {
               <div>Risparmio 2-Opt: <b style="color: #34d399;">-${(ro.local_search_saved_eur || 0).toFixed(2)} € (-${ro.local_search_saved_pct || 0}%)</b> | Gap da $LB$: <b style="color: #fbbf24;">${ro.optimality_gap_pct || 0}%</b></div>
             </div>
             <div class="ro-dispensa-note">
-              <b>Concetto Dispensa:</b> il <i>Lower Bound</i> è la soglia minima insuperabile (rilassamento continuo + accoppiamento di parità sui nodi dispari del Postino Cinese). L'euristica <i>2-Opt + Programmazione Dinamica</i> elimina gli incroci e orienta il senso di marcia riducendo il <i>Gap</i> dall'ottimo teorico.
+              <b>Concetto:</b> il <i>Lower Bound</i> è la soglia minima insuperabile (rilassamento continuo + accoppiamento di parità sui nodi dispari del Postino Cinese). L'euristica <i>2-Opt + Programmazione Dinamica</i> elimina gli incroci e orienta il senso di marcia riducendo il <i>Gap</i> dall'ottimo teorico.
             </div>
           </div>
           <div class="ro-action-hint">${hintCard1}</div>
@@ -4200,7 +4200,7 @@ function renderCarpRoAnalytics(data) {
         <div style="background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(52, 211, 153, 0.28); border-radius: 8px; padding: 11px; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <div style="font-size: 12px; font-weight: 700; color: #34d399; margin-bottom: 6px;">
-              ② Equità Flotta Min-Max &amp; Peso/Volume (Cap. 4.1.1 &amp; 4.1.5)
+              ② Equità Flotta Min-Max &amp; Peso/Volume
             </div>
             <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
               <div>Indice Equità tra Autisti: <b style="color: #34d399;">${eq.equity_index_pct || 0}%</b> <small style="color:var(--text-muted);">(scarto $\\sigma = ${eq.std_saturation_pct || 0}\\%$)</small></div>
@@ -4208,7 +4208,7 @@ function renderCarpRoAnalytics(data) {
               <div>Densità Compattata: <b>~${densityKgM3.toFixed(0)} kg/m³</b> | Vincolo: <b style="color: ${isLightFraction ? '#f59e0b' : '#38bdf8'};">${isLightFraction ? '📦 VOLUME (m³)' : '⚖️ PESO (qt)'}</b></div>
             </div>
             <div class="ro-dispensa-note">
-              <b>Concetto Dispensa:</b> l'obiettivo <i>Min-Max</i> bilancia il carico massimo assegnato al singolo equipaggio evitando sperequazioni, mentre il modello <i>Knapsack Multidimensionale</i> individua se il compattatore si riempie prima per portata ponderale (qt) o per cubatura geometrica (m³).
+              <b>Concetto:</b> l'obiettivo <i>Min-Max</i> bilancia il carico massimo assegnato al singolo equipaggio evitando sperequazioni, mentre il modello <i>Knapsack Multidimensionale</i> individua se il compattatore si riempie prima per portata ponderale (qt) o per cubatura geometrica (m³).
             </div>
           </div>
           <div class="ro-action-hint" style="border-left-color: #34d399;">${hintCard2}</div>
@@ -4218,7 +4218,7 @@ function renderCarpRoAnalytics(data) {
         <div style="background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(192, 132, 252, 0.32); border-radius: 8px; padding: 11px; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <div style="font-size: 12px; font-weight: 700; color: #c084fc; margin-bottom: 6px;">
-              ③ Doppio Giro con Matching Bipartito (Cap. 7.8 &amp; 8.5)
+              ③ Doppio Giro con Matching Bipartito
             </div>
             <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
               <div>Giri calcolati: <b>${bm.active_tours_count || 0}</b> &rarr; Camion fisici con scarico intermedio: <b style="color: #34d399;">${bm.physical_trucks_needed || 0} mezzi</b></div>
@@ -4226,7 +4226,7 @@ function renderCarpRoAnalytics(data) {
               ${matchedPairsHtml}
             </div>
             <div class="ro-dispensa-note">
-              <b>Concetto Dispensa:</b> tramite <i>Accoppiamento Massimo su Grafo Bipartito</i> $G=(A \\cup B, E)$, due giri brevi compatibili per orario e portata vengono concatenati sullo stesso automezzo fisico (1ª corsa + scarico TMB + 2ª corsa), tagliando i costi fissi d'investimento flotta.
+              <b>Concetto:</b> tramite <i>Accoppiamento Massimo su Grafo Bipartito</i> $G=(A \\cup B, E)$, due giri brevi compatibili per orario e portata vengono concatenati sullo stesso automezzo fisico (1ª corsa + scarico TMB + 2ª corsa), tagliando i costi fissi d'investimento flotta.
             </div>
           </div>
           <div class="ro-action-hint" style="border-left-color: #c084fc;">${hintCard3}</div>
@@ -4236,7 +4236,7 @@ function renderCarpRoAnalytics(data) {
         <div style="background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(251, 191, 36, 0.28); border-radius: 8px; padding: 11px; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <div style="font-size: 12px; font-weight: 700; color: #fbbf24; margin-bottom: 6px;">
-              ④ Prezzi Ombra $u_Q^*$ &amp; Margine Orario CPM (Cap. 3.5 &amp; 6.4)
+              ④ Prezzi Ombra $u_Q^*$ &amp; Margine Orario CPM
             </div>
             <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;">
               <div>Costo Specifico: <b>${((sens.marginal_cost_per_ton_eur || 0) / 10.0).toFixed(2)} €/qt</b> (${(sens.marginal_cost_per_ton_eur || 0).toFixed(1)} €/t) | Transiti: <b>${sens.deadhead_ratio_pct || 0}%</b></div>
@@ -4245,7 +4245,7 @@ function renderCarpRoAnalytics(data) {
               <div>Durata Media (CPM): <b>${cpm.avg_duration_min || 0} min</b> | Slack min su 5h: <b style="color: ${minSlack < 25 ? '#f87171' : '#34d399'};">${minSlack >= 0 ? '+' : ''}${Math.round(minSlack)} min</b></div>
             </div>
             <div class="ro-dispensa-note">
-              <b>Concetto Dispensa:</b> l'analisi di <i>Sensibilità Post-Ottimale</i> (Prezzo Ombra duale $u_Q^*$) stima il valore economico di un aumento di portata dei mezzi, mentre il <i>Metodo del Percorso Critico (CPM)</i> misura lo <i>Slack Time</i> (cuscinetto in minuti rispetto al limite normativo di 5h).
+              <b>Concetto:</b> l'analisi di <i>Sensibilità Post-Ottimale</i> (Prezzo Ombra duale $u_Q^*$) stima il valore economico di un aumento di portata dei mezzi, mentre il <i>Metodo del Percorso Critico (CPM)</i> misura lo <i>Slack Time</i> (cuscinetto in minuti rispetto al limite normativo di 5h).
             </div>
           </div>
           <div class="ro-action-hint" style="border-left-color: #fbbf24;">${hintCard4}</div>
@@ -10354,14 +10354,14 @@ const FAQ_HELP_TOPICS = {
   },
   'ro-analytics-guide': {
     title: 'Guida all\'Analisi Avanzata di Ricerca Operativa',
-    subtitle: 'Dai Teoremi della Dispensa alle Proposte per il Piano Industriale',
+    subtitle: 'Dai Risultati del Calcolo alle Proposte per il Piano Industriale',
     faqId: 'faq-solver-optimization',
     text: `
       <b>Come usare i 4 Indicatori di Ricerca Operativa per prendere decisioni:</b><br>
-      • <b>① Lower Bound &amp; Gap % (Cap. 4.2 &amp; 8):</b> certifica scientificamente quanto il piano è vicino al minimo costo fisicamente possibile.<br>
-      • <b>② Equità Min-Max &amp; Peso/Volume (Cap. 4.1):</b> ti dice se i carichi tra autisti sono equi e se per quella frazione serve più portata in tonnellate o più volume in m³.<br>
-      • <b>③ Matching Bipartito Doppio Giro (Cap. 7.8 &amp; 8.5):</b> verifica se un singolo camion può fare 2 giri nello stesso turno con scarico intermedio (passando al modello <b>CARPIF</b>).<br>
-      • <b>④ Prezzi Ombra $u_Q^*$ &amp; Slack CPM (Cap. 3.5 &amp; 6.4):</b> quantifica il risparmio ottenibile con camion più capienti (+15%) e il margine di sicurezza rispetto al limite delle 5 ore.
+      • <b>① Lower Bound &amp; Gap %:</b> certifica scientificamente quanto il piano è vicino al minimo costo fisicamente possibile.<br>
+      • <b>② Equità Min-Max &amp; Peso/Volume:</b> ti dice se i carichi tra autisti sono equi e se per quella frazione serve più portata in tonnellate o più volume in m³.<br>
+      • <b>③ Matching Bipartito Doppio Giro:</b> verifica se un singolo camion può fare 2 giri nello stesso turno con scarico intermedio (passando al modello <b>CARPIF</b>).<br>
+      • <b>④ Prezzi Ombra $u_Q^*$ &amp; Slack CPM:</b> quantifica il risparmio ottenibile con camion più capienti (+15%) e il margine di sicurezza rispetto al limite delle 5 ore.
     `
   },
   'deadhead': {
