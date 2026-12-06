@@ -10465,8 +10465,6 @@ const MONETIZATION_CONFIG = {
   btcWallet: 'bc1pmws4xk33p32ym5dalx8yhldrpdkw2t642a5c2r5qhxeqvj0rsjzsqaneal',
   solanaWallet: 'FJzHjFJb55GeA2iNjLXaPrtHVkn2B4EwcwX5E2DTrshn',
   ethPolygonWallet: '0xfdEC2547D33ac2B16176c41BC81758cd22dA9e09',
-  ibanAddress: 'IT39Q0320502000000099239686',
-  walletAddress: 'IT39Q0320502000000099239686',
   adsensePublisherId: 'ca-pub-7594990329383062',
   selectedDonationEur: 5
 };
@@ -10483,7 +10481,6 @@ function syncMonetizationFieldsUI() {
   const btcAddr = MONETIZATION_CONFIG.btcWallet;
   const solanaAddr = MONETIZATION_CONFIG.solanaWallet;
   const ethPolyAddr = MONETIZATION_CONFIG.ethPolygonWallet;
-  const ibanAddr = MONETIZATION_CONFIG.walletAddress;
 
   const btcEl = document.getElementById('btcWalletDisplay');
   if (btcEl) btcEl.innerText = btcAddr;
@@ -10505,12 +10502,6 @@ function syncMonetizationFieldsUI() {
 
   const inlineEthEl = document.getElementById('inlineEthDisplay');
   if (inlineEthEl) inlineEthEl.innerText = ethPolyAddr;
-
-  const addrEl = document.getElementById('walletAddressDisplay');
-  if (addrEl) addrEl.innerText = ibanAddr;
-
-  const inlineIbanEl = document.getElementById('inlineIbanDisplay');
-  if (inlineIbanEl) inlineIbanEl.innerText = ibanAddr;
 }
 
 function selectCoffeeAmount(amount, btnEl) {
@@ -10619,9 +10610,6 @@ function copyWalletField(fieldType) {
   } else if (fieldType === 'polygon') {
     textToCopy = MONETIZATION_CONFIG.ethPolygonWallet || '0xfdEC2547D33ac2B16176c41BC81758cd22dA9e09';
     label = 'Wallet Polygon (MATIC/POL)';
-  } else {
-    textToCopy = MONETIZATION_CONFIG.walletAddress || 'IT39Q0320502000000099239686';
-    label = 'IBAN';
   }
 
   navigator.clipboard.writeText(textToCopy).then(() => {

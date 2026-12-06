@@ -620,7 +620,7 @@
             <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;">☕</div>
             <div>
               <div style="font-size: 14px; font-weight: 800; color: #fbbf24;">Buy Me a Coffee &bull; Sostieni il Progetto</div>
-              <div style="font-size: 12px; color: #cbd5e1;">Donazione libera tramite <b>PayPal</b>, <b>Wallet Solana (SOL)</b> o <b>Bonifico IBAN</b></div>
+              <div style="font-size: 12px; color: #cbd5e1;">Donazione libera tramite <b>PayPal</b>, <b>Buy Me a Coffee</b> o <b>Portafoglio Crypto</b></div>
             </div>
           </div>
           <button type="button" class="btn-coffee-header" onclick="openSupportCoffeeModal()" style="white-space: nowrap;">
@@ -5077,7 +5077,7 @@ min Z = ∑_{t=1}^{|T|} ∑_{k=1}^K [ c_f^k · y_k^t + ∑_{e ∈ R} c_e^s · x_
           </button>
 
           <button type="button" class="btn btn-wallet-donate" style="width: 100%; justify-content: center; padding: 10px 16px; font-size: 13.5px;" onclick="openSupportCoffeeModal('wallet')">
-            <span>🟠</span> Portafoglio Digitale (BTC / SOL / ETH / Polygon / IBAN)
+            <span>🟠</span> Portafoglio Digitale (BTC / SOL / ETH / Polygon)
           </button>
         </div>
       </div>
@@ -5964,19 +5964,19 @@ min Z = ∑_{t=1}^{|T|} ∑_{k=1}^K [ c_f^k · y_k^t + ∑_{e ∈ R} c_e^s · x_
           </button>
 
           <button type="button" class="btn btn-wallet-donate" style="width: 100%; justify-content: center; padding: 11px; font-size: 13.5px; border-radius: 8px;" onclick="switchSupportCoffeeTab('wallet')">
-            <span>🟣</span> Dona su Wallet Circuito Solana (SOL) o Bonifico IBAN &rarr;
+            <span>🟣</span> Dona su Portafoglio Digitale (BTC / SOL / ETH / Polygon) &rarr;
           </button>
         </div>
 
         <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #94a3b8;">
-          🔒 <b>Transazione Sicura:</b> il versamento avviene sulle pagine ufficiali crittografate <code>paypal.me/nicolatrevi</code> e <code>buymeacoffee.com/ntrevi</code> (Carte di Credito, Apple Pay, Google Pay) o tramite trasferimento diretto sul circuito Solana / IBAN.
+          🔒 <b>Transazione Sicura:</b> il versamento avviene sulle pagine ufficiali crittografate <code>paypal.me/nicolatrevi</code> e <code>buymeacoffee.com/ntrevi</code> (Carte di Credito, Apple Pay, Google Pay) o tramite trasferimento diretto su Portafoglio Digitale.
         </div>
       </div>
 
-      <!-- TAB 2: PORTAFOGLIO DIGITALE (BITCOIN / SOLANA / ETHEREUM / POLYGON / IBAN) -->
+      <!-- TAB 2: PORTAFOGLIO DIGITALE (BITCOIN / SOLANA / ETHEREUM / POLYGON) -->
       <div id="coffeePanelWallet" style="display: none;">
         <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 10px;">
-          Invia il tuo contributo direttamente verso uno dei seguenti circuiti <b>Portafoglio Digitale (Bitcoin, Solana, Ethereum, Polygon)</b> o tramite <b>Bonifico Bancario IBAN</b>:
+          Invia il tuo contributo direttamente verso uno dei seguenti circuiti <b>Portafoglio Digitale (Bitcoin, Solana, Ethereum, Polygon)</b>:
         </p>
 
         <div style="font-size: 11px; font-weight: 700; color: #fbbf24; margin-bottom: 3px;">
@@ -6006,17 +6006,9 @@ min Z = ∑_{t=1}^{|T|} ∑_{k=1}^K [ c_f^k · y_k^t + ∑_{e ∈ R} c_e^s · x_
         <div style="font-size: 11px; font-weight: 700; color: #a855f7; margin-bottom: 3px;">
           🟣 Circuito Polygon (Polygon POS / POL / MATIC / USDC / USDT):
         </div>
-        <div class="wallet-address-box" style="border-color: rgba(168, 85, 247, 0.4); color: #f3e8ff; margin-bottom: 7px; padding: 7px 11px;">
+        <div class="wallet-address-box" style="border-color: rgba(168, 85, 247, 0.4); color: #f3e8ff; margin-bottom: 4px; padding: 7px 11px;">
           <span id="polygonWalletDisplay" style="overflow: hidden; text-overflow: ellipsis; font-size: 11px;">0xfdEC2547D33ac2B16176c41BC81758cd22dA9e09</span>
           <button type="button" class="btn btn-secondary btn-sm" style="white-space: nowrap; padding: 3px 9px; font-size: 11px;" onclick="copyWalletField('polygon')">📋 Copia Polygon</button>
-        </div>
-
-        <div style="font-size: 11px; font-weight: 700; color: #38bdf8; margin-bottom: 3px;">
-          🏦 Coordinate IBAN Bonifico Bancario (SEPA / Istantaneo):
-        </div>
-        <div class="wallet-address-box" style="margin-bottom: 4px; padding: 7px 11px;">
-          <span id="walletAddressDisplay" style="overflow: hidden; text-overflow: ellipsis; font-size: 11px;">IT39Q0320502000000099239686</span>
-          <button type="button" class="btn btn-secondary btn-sm" style="white-space: nowrap; padding: 3px 9px; font-size: 11px;" onclick="copyWalletField('iban')">📋 Copia IBAN</button>
         </div>
       </div>
 
