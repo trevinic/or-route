@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YT9ZZNVBYD"></script>
+  <script>
+    window.OR_ROUTE_GA_ID = "G-YT9ZZNVBYD";
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag("js", new Date());
+    gtag("config", "G-YT9ZZNVBYD", { anonymize_ip: true });
+  </script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calcolo del ROI e riduzione emissioni CO₂ (Scope 1) di una flotta &mdash; OR-Route</title>
+  <meta name="description" content="Formule pratiche e caso numerico reale per stimare il risparmio annuo di carburante, chilometri ed emissioni CO2 Scope 1 tramite l'ottimizzazione dei percorsi flotta.">
+  <meta name="robots" content="index, follow">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="canonical" href="https://or-route.com/guide/calcolo-roi-riduzione-co2-flotte">
+
+  <meta name="google-adsense-account" content="ca-pub-7594990329383062">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7594990329383062" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=20261129_0935">
+
+  <style>
+    .art-wrapper { max-width: 920px; margin: 32px auto 64px; padding: 0 20px; }
+    .art-card { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 16px; padding: 36px 40px; color: #e2e8f0; line-height: 1.72; }
+    .art-breadcrumb { font-size: 13px; color: #94a3b8; margin-bottom: 14px; }
+    .art-breadcrumb a { color: #38bdf8; text-decoration: none; }
+    .art-card h1 { font-size: 29px; font-weight: 800; color: #f8fafc; line-height: 1.28; margin-bottom: 12px; }
+    .art-meta { font-size: 13px; color: #94a3b8; margin-bottom: 22px; }
+    .art-card h2 { font-size: 20px; font-weight: 700; color: #38bdf8; margin-top: 30px; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px; }
+    .art-card p, .art-card li { font-size: 15px; color: #cbd5e1; margin-bottom: 11px; }
+    .art-card ul { padding-left: 22px; margin-bottom: 14px; }
+    .art-formula { background: rgba(30, 41, 59, 0.85); border-left: 3px solid #38bdf8; padding: 12px 16px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 13.5px; color: #e2e8f0; margin: 14px 0 18px; overflow-x: auto; }
+    .art-figure { margin: 22px 0; background: rgba(2, 6, 23, 0.6); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; overflow: hidden; }
+    .art-figure img { width: 100%; height: auto; display: block; }
+    .art-figure figcaption { padding: 10px 14px; font-size: 13px; color: #94a3b8; border-top: 1px solid rgba(148, 163, 184, 0.12); }
+    .art-table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 14px; }
+    .art-table th, .art-table td { border: 1px solid rgba(148, 163, 184, 0.2); padding: 10px 12px; text-align: left; }
+    .art-table th { background: rgba(30, 41, 59, 0.85); color: #f8fafc; }
+    .art-table td { color: #cbd5e1; }
+    .art-cta { margin-top: 28px; padding: 20px 24px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .art-cta a { background: #10b981; color: #022c22; font-weight: 800; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-size: 14px; }
+    .art-footer-nav { margin-top: 30px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-wrap: wrap; gap: 16px; font-size: 13.5px; }
+    .art-footer-nav a { color: #38bdf8; text-decoration: underline; }
+    @media (max-width: 768px) { .art-card { padding: 22px 18px; } .art-card h1 { font-size: 23px; } }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-container">
+      <a href="/" class="logo-group" style="text-decoration: none; display: flex; align-items: center; gap: 10px;">
+        <div class="logo-badge"><img src="/favicon.svg" alt="OR-Route" width="36" height="36" style="width: 100%; height: 100%; display: block;"></div>
+        <div class="logo-text">
+          <h1>OR-<span class="highlight">Route</span></h1>
+          <div class="logo-sub">Ricerca Operativa &amp; Algoritmi Flotte</div>
+        </div>
+      </a>
+      <div class="header-meta">
+        <a href="/guide" class="btn-home" style="text-decoration: none;">📖 Tutte le Guide</a>
+        <a href="/" class="btn-home" style="text-decoration: none;">📊 Apri Piattaforma</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="art-wrapper">
+    <article class="art-card">
+      <div class="art-breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/guide">Guide Tecniche</a> &rsaquo; Calcolo ROI &amp; CO₂</div>
+      <h1>Come calcolare il ROI e la riduzione delle emissioni CO₂ (Scope 1) di una flotta</h1>
+      <div class="art-meta">Lettura: 4 minuti &bull; Analisi Economica &amp; Sostenibilità</div>
+
+      <p>
+        Prima di riorganizzare i giri di una flotta aziendale è utile stimare in modo trasparente il ritorno economico annuo e il taglio delle emissioni dirette (<strong>Scope 1</strong> del GHG Protocol). Il calcolo richiede solo dati già presenti nella contabilità di qualsiasi azienda di trasporti o servizi urbani.
+      </p>
+
+      <h2>1. Le 4 formule di base per la stima annua</h2>
+      <p>
+        Indicando con <code>N</code> il numero di mezzi, <code>km_giorno</code> la percorrenza media giornaliera per veicolo, <code>G</code> i giorni lavorativi annui (es. 250–300) e <code>r</code> la percentuale prudenziale di taglio percorrenze (tipicamente 10%–20% passando da giri empirici a percorsi ottimizzati):
+      </p>
+      <div class="art-formula">
+        km_risparmiati_anno = N &times; km_giorno &times; G &times; r<br>
+        litri_risparmiati   = km_risparmiati_anno &times; (consumo_L_100km / 100)<br>
+        risparmio_carburante = litri_risparmiati &times; prezzo_carburante_€/L<br>
+        CO2_evitata_ton     = (litri_risparmiati &times; 2,65 kg/L) / 1000
+      </div>
+      <p>
+        Al risparmio di gasolio si sommano i minori costi di manutenzione/pneumatici (generalmente <code>0,08 – 0,15 €/km</code>) e, quando l'ottimizzazione elimina un mezzo superfluo, il relativo costo fisso annuo.
+      </p>
+
+      <h2>2. Caso numerico reale dal Calcolatore ROI di OR-Route</h2>
+      <p>
+        Lo screenshot seguente mostra una simulazione prudenziale su una flotta media eseguita con il modulo ROI &amp; ESG integrato nella piattaforma OR-Route.
+      </p>
+
+      <figure class="art-figure">
+        <img src="/guide/img/esempio-roi.jpg" alt="Esempio di calcolo ROI flotta su OR-Route: 23.433 euro annui, 81.000 km, 9.315 litri gasolio e 24.7 tonnellate CO2 evitate">
+        <figcaption>Simulazione sul Calcolatore ROI &amp; CO₂ di OR-Route: risparmio stimato di 23.433 €/anno, 81.000 km tagliati, 9.315 litri di gasolio e 24,7 tonnellate di CO₂ Scope 1 evitate.</figcaption>
+      </figure>
+
+      <table class="art-table">
+        <thead>
+          <tr><th>Voce di risparmio annuo</th><th>Valore stimato</th><th>Impatto aziendale</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Risparmio economico totale</td><td><strong>23.433 €/anno</strong></td><td>Riduzione diretta dei costi operativi (OPEX)</td></tr>
+          <tr><td>Chilometri tagliati</td><td><strong>81.000 km/anno</strong></td><td>Minore usura pneumatici, tagliandi e fermo mezzi</td></tr>
+          <tr><td>Carburante risparmiato</td><td><strong>9.315 litri/anno</strong></td><td>Minore esposizione alle oscillazioni del prezzo gasolio</td></tr>
+          <tr><td>Emissioni CO₂ evitate</td><td><strong>24,7 t CO₂/anno</strong></td><td>Dato rendicontabile nel bilancio ESG (Scope 1)</td></tr>
+        </tbody>
+      </table>
+
+      <h2>3. Come usare questi dati in azienda</h2>
+      <ul>
+        <li><strong>Confronto prima/dopo:</strong> esporta i chilometri dei giri attuali della tua azienda e confrontali con il risultato del solutore <a href="/cvrp" style="color:#38bdf8;">CVRP</a> o <a href="/carp" style="color:#38bdf8;">CARP</a> sullo stesso territorio per sostituire la percentuale stimata con il dato reale misurato.</li>
+        <li><strong>Rendicontazione ambientale:</strong> il fattore <code>2,65 kg CO₂/litro</code> per gasolio (fonte DEFRA / GHG Protocol) consente di documentare rapidamente il beneficio ambientale in bandi pubblici di igiene urbana o report di sostenibilità.</li>
+      </ul>
+
+      <div class="art-cta">
+        <div>
+          <strong style="color:#f8fafc; display:block; font-size:16px;">Calcola il risparmio sulla tua flotta</strong>
+          <span style="color:#cbd5e1; font-size:13.5px;">Inserisci numero di mezzi, chilometri giornalieri e consumo medio nel calcolatore ROI di OR-Route.</span>
+        </div>
+        <a href="/">Apri Piattaforma &amp; ROI &rarr;</a>
+      </div>
+
+      <div class="art-footer-nav">
+        <a href="/guide/dcarp-routing-dinamico-imprevisti">&larr; Guida Modelli Avanzati</a>
+        <a href="/guide">Torna all'Indice Guide</a>
+        <a href="/chi-siamo">Chi Siamo</a>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

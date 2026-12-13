@@ -97,4 +97,48 @@
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
+
+  <!-- Chi Siamo & Termini di Utilizzo -->
+  <url>
+    <loc>https://or-route.com/chi-siamo</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://or-route.com/termini</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <!-- Sezione Guide Tecniche di Ricerca Operativa -->
+  <url>
+    <loc>https://or-route.com/guide</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://or-route.com/guide/carp-raccolta-rifiuti</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://or-route.com/guide/cvrp-logistica-consegne</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://or-route.com/guide/vrptw-finestre-orarie-ztl</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://or-route.com/guide/dcarp-routing-dinamico-imprevisti</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://or-route.com/guide/calcolo-roi-riduzione-co2-flotte</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
 </urlset>

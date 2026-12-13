@@ -1305,7 +1305,8 @@ async function solveCvrp() {
     const totalCapacity = (State.cvrpConfig.vehicles || []).reduce((acc, v) => acc + (parseFloat(v.capacity) || 0), 0);
 
     // Se non ottimale o flotta insufficiente, segnala e proponi alternative
-    if (!data.is_optimal || data.status === 'Infeasible' || totalCapacity < totalDemand) {
+    const isEvOptimal = (data.is_optimal === true) || (data.status === 'Ottimale') || (data.status === 'Optimal');
+    if (!isEvOptimal || data.status === 'Infeasible' || totalCapacity < totalDemand) {
       if (document.getElementById('cvrpStatus')) {
         document.getElementById('cvrpStatus').innerText = data.status || 'Infeasible';
         document.getElementById('cvrpStatus').className = 'kpi-val red';
@@ -1812,7 +1813,8 @@ async function solveVrptw() {
     const totalCapacity = (State.vrptwConfig.vehicles || []).reduce((acc, v) => acc + (parseFloat(v.capacity) || 0), 0);
 
     // Se non ottimale o flotta insufficiente, segnala e proponi alternative
-    if (!data.is_optimal || data.status === 'Infeasible' || totalCapacity < totalDemand) {
+    const isEvOptimal = (data.is_optimal === true) || (data.status === 'Ottimale') || (data.status === 'Optimal');
+    if (!isEvOptimal || data.status === 'Infeasible' || totalCapacity < totalDemand) {
       if (document.getElementById('vrptwStatus')) {
         document.getElementById('vrptwStatus').innerText = data.status || 'Infeasible';
         document.getElementById('vrptwStatus').className = 'kpi-val red';
@@ -5036,7 +5038,8 @@ async function solveEvVrp() {
     const totalCapacity = (State.evConfig.vehicles || []).reduce((acc, v) => acc + (parseFloat(v.capacity) || 0), 0);
 
     // Se non ottimale o flotta insufficiente, segnala e proponi alternative
-    if (!data.is_optimal || data.status === 'Infeasible' || totalCapacity < totalDemand) {
+    const isEvOptimal = (data.is_optimal === true) || (data.status === 'Ottimale') || (data.status === 'Optimal');
+    if (!isEvOptimal || data.status === 'Infeasible' || totalCapacity < totalDemand) {
       if (document.getElementById('evStatus')) {
         document.getElementById('evStatus').innerText = data.status || 'Infeasible';
         document.getElementById('evStatus').className = 'kpi-val red';

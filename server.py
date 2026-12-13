@@ -407,9 +407,14 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Location", redir)
             self.end_headers()
             return
-        html_routes = {"/", "/contatti", "/privacy",
+        html_routes = {"/", "/contatti", "/privacy", "/chi-siamo", "/termini", "/guide",
                        "/cvrp", "/vrptw", "/carp", "/ev-vrp", "/vrppd", "/mdvrp", "/pcarp", "/carptw", "/carpif", "/dcarp", "/faq"}
         if path in html_routes:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            return
+        if path.startswith("/guide/") and self._safe_web_file(path + ".html"):
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
@@ -733,6 +738,30 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(html.encode("utf-8"))
                 return
 
+        elif norm_path in ("/chi-siamo", "/termini", "/guide"):
+            page_file = self._safe_web_file(norm_path + ".html")
+            if page_file:
+                with open(page_file, "rb") as f:
+                    data = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+
+        elif norm_path.startswith("/guide/") and not norm_path.startswith("/guide/img/"):
+            guide_file = self._safe_web_file(norm_path + ".html")
+            if guide_file:
+                with open(guide_file, "rb") as f:
+                    data = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+
         elif path == "/api/config":
             cfg = load_config()
             self.send_response(200)
@@ -927,6 +956,8 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 content_type = "application/json; charset=utf-8"
             elif local_file.endswith(".png"):
                 content_type = "image/png"
+            elif local_file.endswith((".jpg", ".jpeg")):
+                content_type = "image/jpeg"
             elif local_file.endswith(".svg"):
                 content_type = "image/svg+xml"
             elif local_file.endswith(".ico"):

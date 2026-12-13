@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YT9ZZNVBYD"></script>
+  <script>
+    window.OR_ROUTE_GA_ID = "G-YT9ZZNVBYD";
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag("js", new Date());
+    gtag("config", "G-YT9ZZNVBYD", { anonymize_ip: true });
+  </script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VRPTW e CARPTW: gestire finestre orarie, GDO e varchi ZTL &mdash; OR-Route</title>
+  <meta name="description" content="Guida pratica ai modelli VRPTW e CARPTW per consegne con fasce orarie tassative, prenotazioni ribalta GDO, varchi ZTL e servizi stradali in orario vincolato.">
+  <meta name="robots" content="index, follow">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="canonical" href="https://or-route.com/guide/vrptw-finestre-orarie-ztl">
+
+  <meta name="google-adsense-account" content="ca-pub-7594990329383062">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7594990329383062" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=20261129_0935">
+
+  <style>
+    .art-wrapper { max-width: 920px; margin: 32px auto 64px; padding: 0 20px; }
+    .art-card { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 16px; padding: 36px 40px; color: #e2e8f0; line-height: 1.72; }
+    .art-breadcrumb { font-size: 13px; color: #94a3b8; margin-bottom: 14px; }
+    .art-breadcrumb a { color: #38bdf8; text-decoration: none; }
+    .art-card h1 { font-size: 29px; font-weight: 800; color: #f8fafc; line-height: 1.28; margin-bottom: 12px; }
+    .art-meta { font-size: 13px; color: #94a3b8; margin-bottom: 22px; }
+    .art-card h2 { font-size: 20px; font-weight: 700; color: #38bdf8; margin-top: 30px; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px; }
+    .art-card p, .art-card li { font-size: 15px; color: #cbd5e1; margin-bottom: 11px; }
+    .art-card ul, .art-card ol { padding-left: 22px; margin-bottom: 14px; }
+    .art-figure { margin: 22px 0; background: rgba(2, 6, 23, 0.6); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; overflow: hidden; }
+    .art-figure img { width: 100%; height: auto; display: block; }
+    .art-figure figcaption { padding: 10px 14px; font-size: 13px; color: #94a3b8; border-top: 1px solid rgba(148, 163, 184, 0.12); }
+    .art-table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 14px; }
+    .art-table th, .art-table td { border: 1px solid rgba(148, 163, 184, 0.2); padding: 10px 12px; text-align: left; }
+    .art-table th { background: rgba(30, 41, 59, 0.85); color: #f8fafc; }
+    .art-table td { color: #cbd5e1; }
+    .art-cta { margin-top: 28px; padding: 20px 24px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .art-cta a { background: #f59e0b; color: #451a03; font-weight: 800; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-size: 14px; }
+    .art-footer-nav { margin-top: 30px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-wrap: wrap; gap: 16px; font-size: 13.5px; }
+    .art-footer-nav a { color: #38bdf8; text-decoration: underline; }
+    @media (max-width: 768px) { .art-card { padding: 22px 18px; } .art-card h1 { font-size: 23px; } }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-container">
+      <a href="/" class="logo-group" style="text-decoration: none; display: flex; align-items: center; gap: 10px;">
+        <div class="logo-badge"><img src="/favicon.svg" alt="OR-Route" width="36" height="36" style="width: 100%; height: 100%; display: block;"></div>
+        <div class="logo-text">
+          <h1>OR-<span class="highlight">Route</span></h1>
+          <div class="logo-sub">Ricerca Operativa &amp; Algoritmi Flotte</div>
+        </div>
+      </a>
+      <div class="header-meta">
+        <a href="/guide" class="btn-home" style="text-decoration: none;">📖 Tutte le Guide</a>
+        <a href="/vrptw" class="btn-home" style="text-decoration: none;">⏱️ Apri VRPTW</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="art-wrapper">
+    <article class="art-card">
+      <div class="art-breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/guide">Guide Tecniche</a> &rsaquo; VRPTW &amp; CARPTW Finestre Orarie</div>
+      <h1>VRPTW e CARPTW: pianificare consegne e servizi con finestre orarie, GDO e ZTL</h1>
+      <div class="art-meta">Lettura: 5 minuti &bull; Modelli: VRPTW &amp; CARPTW</div>
+
+      <p>
+        Nella pratica aziendale la distanza più breve spesso non è percorribile: un supermercato accetta lo scarico solo tra le <strong>07:00 e le 09:00</strong>, un varco ZTL chiude alle <strong>10:00</strong>, una scuola va servita prima dell'ingresso degli studenti. Qui entrano in gioco i modelli con finestre temporali: <strong>VRPTW</strong> (per consegne a clienti puntiformi) e <strong>CARPTW</strong> (per servizi stradali e raccolta rifiuti).
+      </p>
+
+      <h2>1. Come vengono gestiti orari, soste e tempi di attesa</h2>
+      <p>
+        Per ciascun cliente (o via nel CARPTW) vengono definiti tre parametri operativi:
+      </p>
+      <ul>
+        <li><strong>Orario minimo di inizio (<code>e_i</code>):</strong> se il mezzo arriva in anticipo, può attendere fino all'apertura della finestra senza violare il vincolo.</li>
+        <li><strong>Orario massimo di inizio (<code>l_i</code>):</strong> limite tassativo oltre il quale la consegna o il passaggio in ZTL non è più ammesso.</li>
+        <li><strong>Tempo di servizio (<code>s_i</code>):</strong> minuti necessari allo scarico bancali, alla firma bolle o alla raccolta lungo la via.</li>
+      </ul>
+      <p>
+        Il solutore propaga l'orario di arrivo lungo tutta la sequenza del turno (<code>t_arrivo_j &ge; t_arrivo_i + s_i + tempo_viaggio_ij</code>), scartando automaticamente qualsiasi itinerario che causerebbe ritardi a catena.
+      </p>
+
+      <h2>2. Esempio risolto sul calcolatore VRPTW di OR-Route</h2>
+      <p>
+        Lo screenshot seguente mostra un giro calcolato dal modulo VRPTW di OR-Route con vincoli di capacità e fasce orarie rigide. Il solutore ordina le fermate in modo da rispettare ogni appuntamento, mantenendo la distanza totale a <strong>46,02 km</strong> e il costo operativo a <strong>246,53 €</strong>.
+      </p>
+
+      <figure class="art-figure">
+        <img src="/guide/img/esempio-vrptw.jpg" alt="Soluzione VRPTW su mappa con rispetto delle finestre orarie e costo 246.53 euro">
+        <figcaption>Output del solutore VRPTW su OR-Route: sequenza ordinata per fasce orarie con stato Optimal, 46,02 km percorsi e 246,53 € di costo turno.</figcaption>
+      </figure>
+
+      <h2>3. Confronto rapido: quando usare VRPTW e quando CARPTW</h2>
+      <table class="art-table">
+        <thead>
+          <tr><th>Caratteristica</th><th>VRPTW (Nodi)</th><th>CARPTW (Archi / Strade)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Settore tipico</td><td>GDO, Ho.Re.Ca., corrieri, farmaceutica</td><td>Igiene urbana in centro storico, mercati, scuole</td></tr>
+          <tr><td>Oggetto del vincolo</td><td>Singolo cliente / ribalta di scarico</td><td>Intero arco stradale o zona ZTL</td></tr>
+          <tr><td>Dati richiesti</td><td>Indirizzo, kg, fascia [inizio–fine], minuti scarico</td><td>Strada OSM, kg, fascia [inizio–fine], tempo servizio</td></tr>
+        </tbody>
+      </table>
+
+      <h2>4. Consigli pratici per evitare soluzioni "Infeasible" (impossibili)</h2>
+      <ol>
+        <li><strong>Verifica la velocità media realistica:</strong> in ambito urbano 25–30 km/h sono più realistici di 50 km/h; una velocità troppo alta genera piani non rispettabili su strada, mentre una troppo bassa può rendere irraggiungibile una finestra stretta.</li>
+        <li><strong>Controlla i tempi di scarico:</strong> se due clienti distano 20 minuti e hanno entrambi finestra 08:00–08:15 con 15 minuti di scarico, un solo mezzo non può fisicamente servirli entrambi: servono almeno 2 veicoli.</li>
+        <li><strong>Distingui vincoli rigidi e preferenze:</strong> inserisci fasce strette solo dove esiste un divieto reale (ZTL, prenotazione ribalta), lasciando l'orario dell'intero turno agli altri punti.</li>
+      </ol>
+
+      <div class="art-cta">
+        <div>
+          <strong style="color:#f8fafc; display:block; font-size:16px;">Testa le tue fasce orarie sul calcolatore</strong>
+          <span style="color:#cbd5e1; font-size:13.5px;">Apri VRPTW per consegne a clienti oppure CARPTW per strade e ZTL.</span>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <a href="/vrptw">Apri VRPTW &rarr;</a>
+          <a href="/carptw" style="background:#38bdf8; color:#082f49;">Apri CARPTW &rarr;</a>
+        </div>
+      </div>
+
+      <div class="art-footer-nav">
+        <a href="/guide/cvrp-logistica-consegne">&larr; Guida CVRP</a>
+        <a href="/guide/dcarp-routing-dinamico-imprevisti">Prossima guida: Modelli Avanzati &rarr;</a>
+        <a href="/guide">Indice Guide</a>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

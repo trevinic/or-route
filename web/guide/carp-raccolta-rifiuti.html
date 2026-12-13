@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YT9ZZNVBYD"></script>
+  <script>
+    window.OR_ROUTE_GA_ID = "G-YT9ZZNVBYD";
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag("js", new Date());
+    gtag("config", "G-YT9ZZNVBYD", { anonymize_ip: true });
+  </script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CARP: ottimizzare la raccolta rifiuti porta a porta e lo spazzamento &mdash; OR-Route</title>
+  <meta name="description" content="Guida pratica al Capacitated Arc Routing Problem (CARP): come pianificare la raccolta rifiuti RSU porta a porta, ridurre i km a vuoto e leggere i risultati su mappa.">
+  <meta name="robots" content="index, follow">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="canonical" href="https://or-route.com/guide/carp-raccolta-rifiuti">
+
+  <meta name="google-adsense-account" content="ca-pub-7594990329383062">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7594990329383062" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=20261129_0935">
+
+  <style>
+    .art-wrapper { max-width: 920px; margin: 32px auto 64px; padding: 0 20px; }
+    .art-card { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 16px; padding: 36px 40px; color: #e2e8f0; line-height: 1.72; }
+    .art-breadcrumb { font-size: 13px; color: #94a3b8; margin-bottom: 14px; }
+    .art-breadcrumb a { color: #38bdf8; text-decoration: none; }
+    .art-card h1 { font-size: 29px; font-weight: 800; color: #f8fafc; line-height: 1.28; margin-bottom: 12px; }
+    .art-meta { font-size: 13px; color: #94a3b8; margin-bottom: 22px; }
+    .art-card h2 { font-size: 20px; font-weight: 700; color: #38bdf8; margin-top: 30px; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px; }
+    .art-card p, .art-card li { font-size: 15px; color: #cbd5e1; margin-bottom: 11px; }
+    .art-card ul, .art-card ol { padding-left: 22px; margin-bottom: 14px; }
+    .art-figure { margin: 22px 0; background: rgba(2, 6, 23, 0.6); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; overflow: hidden; }
+    .art-figure img { width: 100%; height: auto; display: block; }
+    .art-figure figcaption { padding: 10px 14px; font-size: 13px; color: #94a3b8; border-top: 1px solid rgba(148, 163, 184, 0.12); }
+    .art-table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 14px; }
+    .art-table th, .art-table td { border: 1px solid rgba(148, 163, 184, 0.2); padding: 10px 12px; text-align: left; }
+    .art-table th { background: rgba(30, 41, 59, 0.85); color: #f8fafc; }
+    .art-table td { color: #cbd5e1; }
+    .art-cta { margin-top: 28px; padding: 20px 24px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .art-cta a { background: #10b981; color: #022c22; font-weight: 800; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-size: 14px; }
+    .art-footer-nav { margin-top: 30px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-wrap: wrap; gap: 16px; font-size: 13.5px; }
+    .art-footer-nav a { color: #38bdf8; text-decoration: underline; }
+    @media (max-width: 768px) { .art-card { padding: 22px 18px; } .art-card h1 { font-size: 23px; } }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-container">
+      <a href="/" class="logo-group" style="text-decoration: none; display: flex; align-items: center; gap: 10px;">
+        <div class="logo-badge"><img src="/favicon.svg" alt="OR-Route" width="36" height="36" style="width: 100%; height: 100%; display: block;"></div>
+        <div class="logo-text">
+          <h1>OR-<span class="highlight">Route</span></h1>
+          <div class="logo-sub">Ricerca Operativa &amp; Algoritmi Flotte</div>
+        </div>
+      </a>
+      <div class="header-meta">
+        <a href="/guide" class="btn-home" style="text-decoration: none;">📖 Tutte le Guide</a>
+        <a href="/carp" class="btn-home" style="text-decoration: none;">🚛 Apri CARP</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="art-wrapper">
+    <article class="art-card">
+      <div class="art-breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/guide">Guide Tecniche</a> &rsaquo; CARP Raccolta Rifiuti</div>
+      <h1>CARP: come ottimizzare la raccolta rifiuti porta a porta e lo spazzamento stradale</h1>
+      <div class="art-meta">Lettura: 5 minuti &bull; Modello: Capacitated Arc Routing Problem</div>
+
+      <p>
+        Nella raccolta rifiuti porta a porta, nello spazzamento meccanizzato o nello sgombero neve il servizio non avviene in pochi indirizzi isolati, ma <strong>lungo l'intera estensione delle strade</strong>. Usare un normale navigatore o un modello a punti (CVRP) in questi casi produce giri inefficienti, con frequenti inversioni di marcia e tratti percorsi a vuoto.
+      </p>
+      <p>
+        Il modello matematico corretto per questo tipo di servizio è il <strong>CARP (Capacitated Arc Routing Problem)</strong>: la domanda (in kg di rifiuto) viene assegnata agli <em>archi stradali</em>, mentre i veicoli hanno una portata massima limitata e devono rientrare al deposito a fine turno.
+      </p>
+
+      <h2>1. Differenza tra servizio effettivo e tratti a vuoto (deadheading)</h2>
+      <p>
+        Quando un compattatore percorre una via possono verificarsi due situazioni distinte:
+      </p>
+      <ul>
+        <li><strong>Percorrenza in servizio:</strong> il mezzo avanza lentamente raccogliendo bidoni o spazzando. In questo tratto consuma capacità di carico (kg) e impiega più tempo per chilometro.</li>
+        <li><strong>Transito a vuoto (deadheading):</strong> il mezzo attraversa una strada già servita (o senza utenze) solo per raggiungere la zona successiva o rientrare in deposito. Qui non raccoglie nulla, ma consuma comunque gasolio e tempo turno.</li>
+      </ul>
+      <p>
+        L'obiettivo del solutore CARP è coprire il 100% delle strade richieste rispettando la portata di ogni compattatore e <strong>riducendo al minimo la somma dei costi fissi dei mezzi e dei chilometri a vuoto</strong>.
+      </p>
+
+      <h2>2. Esempio reale dal calcolatore OR-Route</h2>
+      <p>
+        Lo screenshot seguente mostra una soluzione esatta ottenuta sul modulo CARP di OR-Route su una rete urbana reale importata da OpenStreetMap composta da <strong>146 archi stradali</strong> e una domanda complessiva di <strong>176,2 quintali (17.620 kg)</strong>, con una flotta disponibile di 6 compattatori da 45 quintali ciascuno.
+      </p>
+
+      <figure class="art-figure">
+        <img src="/guide/img/esempio-carp.jpg" alt="Soluzione CARP ottimizzata su mappa OpenStreetMap con 4 compattatori e saturazione al 97.9%">
+        <figcaption>Esempio reale generato con il solutore CARP di OR-Route: 146 vie servite con 4 compattatori su 6, saturazione media del 97,9% e 20,3 km complessivi.</figcaption>
+      </figure>
+
+      <table class="art-table">
+        <thead>
+          <tr><th>Indicatore</th><th>Valore calcolato</th><th>Significato operativo</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Stato solutore</td><td><strong>Optimal</strong></td><td>Soluzione matematicamente ottima rispetto ai vincoli inseriti</td></tr>
+          <tr><td>Mezzi utilizzati</td><td><strong>4 su 6</strong></td><td>2 mezzi restano disponibili per altre zone o riserve</td></tr>
+          <tr><td>Saturazione media</td><td><strong>97,9%</strong></td><td>Carico bilanciato vicino alla portata massima senza sovraccarichi</td></tr>
+          <tr><td>Chilometri totali</td><td><strong>20,3 km</strong></td><td>Include sia le tratte in raccolta sia i trasferimenti a vuoto</td></tr>
+          <tr><td>Costo stimato turno</td><td><strong>1.374,41 €</strong></td><td>Somma di costo fisso giornaliero dei 4 mezzi e costo chilometrico</td></tr>
+        </tbody>
+      </table>
+
+      <h2>3. Quali dati preparare prima di lanciare il calcolo</h2>
+      <p>
+        Per ottenere risultati affidabili su un comune o un quartiere reale non servono software GIS complessi. Sono sufficienti quattro parametri chiari:
+      </p>
+      <ol>
+        <li><strong>Area geografica:</strong> si importa direttamente lo stradario da OpenStreetMap scegliendo il comune o ritagliando il settore sulla mappa.</li>
+        <li><strong>Posizione del deposito / cantiere:</strong> punto esatto di partenza e rientro dei compattatori.</li>
+        <li><strong>Carico per metro lineare (kg/m):</strong> se non si dispone dei pesi via per via, si divide il peso totale raccolto storicamente nel turno per i metri totali di strade servite (ad esempio <code>0,8 – 1,2 kg/m</code> in zone residenziali).</li>
+        <li><strong>Parco mezzi:</strong> numero di veicoli, portata utile in kg, costo fisso per turno (autista, operatori, ammortamento) e costo variabile €/km.</li>
+      </ol>
+
+      <h2>4. Errori comuni da evitare nella pianificazione RSU</h2>
+      <ul>
+        <li><strong>Sovrastimare la portata utile:</strong> lasciare sempre un margine di sicurezza del 5–10% rispetto alla portata teorica del mezzo per assorbire picchi stagionali di rifiuto.</li>
+        <li><strong>Ignorare il costo fisso del mezzo:</strong> se si inserisce costo fisso pari a zero, l'algoritmo può attivare più mezzi del necessario; inserire il costo reale del turno permette al modello di tagliare subito i veicoli superflui.</li>
+        <li><strong>Mescolare giornate diverse:</strong> se la raccolta avviene su più giorni (es. lunedì-sabato), è preferibile usare il modello <a href="/pcarp" style="color:#38bdf8;">PCARP (Periodic CARP)</a> invece di un singolo giro giornaliero.</li>
+      </ul>
+
+      <div class="art-cta">
+        <div>
+          <strong style="color:#f8fafc; display:block; font-size:16px;">Prova il modello CARP sul tuo comune</strong>
+          <span style="color:#cbd5e1; font-size:13.5px;">Importa lo stradario da OpenStreetMap e calcola i giri ottimali gratuitamente dal browser.</span>
+        </div>
+        <a href="/carp">Apri Solutore CARP &rarr;</a>
+      </div>
+
+      <div class="art-footer-nav">
+        <a href="/guide">&larr; Indice Guide</a>
+        <a href="/guide/cvrp-logistica-consegne">Prossima guida: CVRP Consegne &rarr;</a>
+        <a href="/chi-siamo">Chi Siamo</a>
+        <a href="/privacy">Privacy</a>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

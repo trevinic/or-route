@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YT9ZZNVBYD"></script>
+  <script>
+    window.OR_ROUTE_GA_ID = "G-YT9ZZNVBYD";
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag("js", new Date());
+    gtag("config", "G-YT9ZZNVBYD", { anonymize_ip: true });
+  </script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guide Tecniche di Ricerca Operativa &amp; Ottimizzazione Flotte &mdash; OR-Route</title>
+  <meta name="description" content="Guide pratiche con esempi reali su CARP raccolta rifiuti, CVRP consegne, VRPTW finestre orarie, DCARP routing dinamico e calcolo ROI/CO2 per flotte aziendali.">
+  <meta name="robots" content="index, follow">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="canonical" href="https://or-route.com/guide">
+
+  <meta name="google-adsense-account" content="ca-pub-7594990329383062">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7594990329383062" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=20261129_0935">
+
+  <style>
+    .guides-wrapper { max-width: 1120px; margin: 36px auto 64px; padding: 0 20px; }
+    .guides-hero {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 16px;
+      padding: 32px 36px;
+      margin-bottom: 28px;
+    }
+    .guides-hero h1 { font-size: 30px; font-weight: 800; color: #f8fafc; margin-bottom: 10px; }
+    .guides-hero p { font-size: 15.5px; color: #cbd5e1; line-height: 1.65; max-width: 820px; }
+    .guides-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 22px;
+    }
+    .guide-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .guide-card:hover { border-color: rgba(56, 189, 248, 0.55); transform: translateY(-2px); }
+    .guide-card img { width: 100%; height: 190px; object-fit: cover; display: block; border-bottom: 1px solid rgba(148, 163, 184, 0.15); }
+    .guide-card-body { padding: 20px; display: flex; flex-direction: column; flex: 1; }
+    .guide-tag {
+      display: inline-block; align-self: flex-start;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+      color: #38bdf8; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 3px 9px; border-radius: 999px; margin-bottom: 10px;
+    }
+    .guide-card h2 { font-size: 18px; font-weight: 700; color: #f8fafc; margin-bottom: 8px; line-height: 1.35; }
+    .guide-card p { font-size: 14px; color: #94a3b8; line-height: 1.6; margin-bottom: 16px; flex: 1; }
+    .guide-card-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .guide-read-link { color: #38bdf8; font-weight: 700; font-size: 14px; text-decoration: none; }
+    .guide-read-link:hover { text-decoration: underline; }
+    .guide-tool-link { color: #34d399; font-weight: 600; font-size: 12.5px; text-decoration: none; }
+    .guide-footer-bar {
+      margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex; flex-wrap: wrap; gap: 18px; font-size: 13.5px;
+    }
+    .guide-footer-bar a { color: #38bdf8; text-decoration: underline; }
+    @media (max-width: 768px) {
+      .guides-hero { padding: 24px 20px; }
+      .guides-hero h1 { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-container">
+      <a href="/" class="logo-group" style="text-decoration: none; display: flex; align-items: center; gap: 10px;">
+        <div class="logo-badge"><img src="/favicon.svg" alt="OR-Route" width="36" height="36" style="width: 100%; height: 100%; display: block;"></div>
+        <div class="logo-text">
+          <h1>OR-<span class="highlight">Route</span></h1>
+          <div class="logo-sub">Ricerca Operativa &amp; Algoritmi Flotte</div>
+        </div>
+      </a>
+      <div class="header-meta">
+        <a href="/" class="btn-home" style="text-decoration: none;">🏠 Piattaforma</a>
+        <a href="/chi-siamo" class="btn-home" style="text-decoration: none;">👤 Chi Siamo</a>
+        <a href="/contatti" class="btn-home" style="text-decoration: none;">✉️ Contatti</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="guides-wrapper">
+    <section class="guides-hero">
+      <h1>Guide Tecniche di Ottimizzazione Flotte</h1>
+      <p>
+        Raccolta di guide operative pratiche sui principali modelli matematici di Ricerca Operativa implementati su OR-Route. Ogni articolo spiega in modo diretto quando usare il modello, quali dati servono, come interpretare i risultati del calcolatore su mappa OpenStreetMap e quali risparmi concreti si ottengono.
+      </p>
+    </section>
+
+    <section class="guides-grid">
+      <article class="guide-card">
+        <img src="/guide/img/esempio-carp.jpg" alt="Esempio di soluzione CARP su mappa OpenStreetMap con 4 compattatori" loading="lazy">
+        <div class="guide-card-body">
+          <span class="guide-tag">Arc Routing &bull; RSU</span>
+          <h2>CARP: ottimizzare la raccolta rifiuti porta a porta e lo spazzamento stradale</h2>
+          <p>Differenza tra routing su nodi e su archi, calcolo dei kg per metro di strada, riduzione dei tratti a vuoto (deadheading) e lettura di una soluzione reale con 146 vie.</p>
+          <div class="guide-card-actions">
+            <a href="/guide/carp-raccolta-rifiuti" class="guide-read-link">Leggi la guida &rarr;</a>
+            <a href="/carp" class="guide-tool-link">Apri solutore CARP</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="guide-card">
+        <img src="/guide/img/esempio-cvrp.jpg" alt="Esempio di percorsi ottimizzati CVRP per consegne merci" loading="lazy">
+        <div class="guide-card-body">
+          <span class="guide-tag">Node Routing &bull; Logistica</span>
+          <h2>CVRP: ottimizzazione dei percorsi di consegna per furgoni e corrieri</h2>
+          <p>Come impostare deposito, clienti, pesi in kg e portata dei mezzi per ridurre i chilometri giornalieri ed equilibrare il carico tra i veicoli.</p>
+          <div class="guide-card-actions">
+            <a href="/guide/cvrp-logistica-consegne" class="guide-read-link">Leggi la guida &rarr;</a>
+            <a href="/cvrp" class="guide-tool-link">Apri solutore CVRP</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="guide-card">
+        <img src="/guide/img/esempio-vrptw.jpg" alt="Esempio di pianificazione VRPTW con fasce orarie tassative" loading="lazy">
+        <div class="guide-card-body">
+          <span class="guide-tag">Finestre Orarie &bull; ZTL</span>
+          <h2>VRPTW e CARPTW: gestire finestre orarie, scarichi GDO e varchi ZTL</h2>
+          <p>Come modellare orari di apertura, tempi di servizio allo scarico, attese ammissibili e accessi vincolati nei centri storici senza sforare il turno.</p>
+          <div class="guide-card-actions">
+            <a href="/guide/vrptw-finestre-orarie-ztl" class="guide-read-link">Leggi la guida &rarr;</a>
+            <a href="/vrptw" class="guide-tool-link">Apri solutore VRPTW</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="guide-card">
+        <img src="/guide/img/esempio-dcarp.jpg" alt="Esempio di ricalcolo dinamico DCARP su mappa con imprevisto in corso" loading="lazy">
+        <div class="guide-card-body">
+          <span class="guide-tag">Modelli Avanzati</span>
+          <h2>DCARP, PCARP, MDVRP ed EV-VRP: imprevisti live, multi-deposito e flotte elettriche</h2>
+          <p>Panoramica operativa dei modelli avanzati: ricalcolo immediato per guasto mezzo o strada chiusa, calendari settimanali, multi-magazzino e soste di ricarica.</p>
+          <div class="guide-card-actions">
+            <a href="/guide/dcarp-routing-dinamico-imprevisti" class="guide-read-link">Leggi la guida &rarr;</a>
+            <a href="/dcarp" class="guide-tool-link">Apri solutore DCARP</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="guide-card">
+        <img src="/guide/img/esempio-roi.jpg" alt="Calcolatore ROI economico e riduzione emissioni CO2 Scope 1 su OR-Route" loading="lazy">
+        <div class="guide-card-body">
+          <span class="guide-tag">Analisi Economica &amp; ESG</span>
+          <h2>Come calcolare il ROI e la riduzione delle emissioni CO₂ (Scope 1) di una flotta</h2>
+          <p>Formule chiare per stimare il risparmio annuo su gasolio, manutenzione e ore autista e convertire i litri risparmiati in tonnellate di CO₂ evitate.</p>
+          <div class="guide-card-actions">
+            <a href="/guide/calcolo-roi-riduzione-co2-flotte" class="guide-read-link">Leggi la guida &rarr;</a>
+            <a href="/" class="guide-tool-link">Apri Calcolatore ROI</a>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <div class="guide-footer-bar">
+      <a href="/">Home Piattaforma</a>
+      <a href="/faq">Dispensa MILP &amp; FAQ</a>
+      <a href="/chi-siamo">Chi Siamo</a>
+      <a href="/contatti">Contatti</a>
+      <a href="/privacy">Privacy &amp; Cookie Policy</a>
+      <a href="/termini">Termini di Utilizzo</a>
+    </div>
+  </main>
+</body>
+</html>

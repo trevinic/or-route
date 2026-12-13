@@ -266,6 +266,7 @@ def solve_ev_vrp(
 
     return {
         "status": "Ottimale",
+        "is_optimal": True,
         "objective_value": round(total_objective, 2),
         "total_km": round(total_km, 1),
         "total_kwh": round(total_kwh_used, 1),

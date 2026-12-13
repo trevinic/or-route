@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YT9ZZNVBYD"></script>
+  <script>
+    window.OR_ROUTE_GA_ID = "G-YT9ZZNVBYD";
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag("js", new Date());
+    gtag("config", "G-YT9ZZNVBYD", { anonymize_ip: true });
+  </script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CVRP: ottimizzazione percorsi consegne per furgoni e corrieri &mdash; OR-Route</title>
+  <meta name="description" content="Guida pratica al Capacitated Vehicle Routing Problem (CVRP): come pianificare giri di consegna merci rispettando le portate dei furgoni e riducendo i chilometri.">
+  <meta name="robots" content="index, follow">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="canonical" href="https://or-route.com/guide/cvrp-logistica-consegne">
+
+  <meta name="google-adsense-account" content="ca-pub-7594990329383062">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7594990329383062" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=20261129_0935">
+
+  <style>
+    .art-wrapper { max-width: 920px; margin: 32px auto 64px; padding: 0 20px; }
+    .art-card { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 16px; padding: 36px 40px; color: #e2e8f0; line-height: 1.72; }
+    .art-breadcrumb { font-size: 13px; color: #94a3b8; margin-bottom: 14px; }
+    .art-breadcrumb a { color: #38bdf8; text-decoration: none; }
+    .art-card h1 { font-size: 29px; font-weight: 800; color: #f8fafc; line-height: 1.28; margin-bottom: 12px; }
+    .art-meta { font-size: 13px; color: #94a3b8; margin-bottom: 22px; }
+    .art-card h2 { font-size: 20px; font-weight: 700; color: #38bdf8; margin-top: 30px; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px; }
+    .art-card p, .art-card li { font-size: 15px; color: #cbd5e1; margin-bottom: 11px; }
+    .art-card ul, .art-card ol { padding-left: 22px; margin-bottom: 14px; }
+    .art-figure { margin: 22px 0; background: rgba(2, 6, 23, 0.6); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; overflow: hidden; }
+    .art-figure img { width: 100%; height: auto; display: block; }
+    .art-figure figcaption { padding: 10px 14px; font-size: 13px; color: #94a3b8; border-top: 1px solid rgba(148, 163, 184, 0.12); }
+    .art-table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 14px; }
+    .art-table th, .art-table td { border: 1px solid rgba(148, 163, 184, 0.2); padding: 10px 12px; text-align: left; }
+    .art-table th { background: rgba(30, 41, 59, 0.85); color: #f8fafc; }
+    .art-table td { color: #cbd5e1; }
+    .art-cta { margin-top: 28px; padding: 20px 24px; border-radius: 12px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .art-cta a { background: #38bdf8; color: #082f49; font-weight: 800; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-size: 14px; }
+    .art-footer-nav { margin-top: 30px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-wrap: wrap; gap: 16px; font-size: 13.5px; }
+    .art-footer-nav a { color: #38bdf8; text-decoration: underline; }
+    @media (max-width: 768px) { .art-card { padding: 22px 18px; } .art-card h1 { font-size: 23px; } }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-container">
+      <a href="/" class="logo-group" style="text-decoration: none; display: flex; align-items: center; gap: 10px;">
+        <div class="logo-badge"><img src="/favicon.svg" alt="OR-Route" width="36" height="36" style="width: 100%; height: 100%; display: block;"></div>
+        <div class="logo-text">
+          <h1>OR-<span class="highlight">Route</span></h1>
+          <div class="logo-sub">Ricerca Operativa &amp; Algoritmi Flotte</div>
+        </div>
+      </a>
+      <div class="header-meta">
+        <a href="/guide" class="btn-home" style="text-decoration: none;">📖 Tutte le Guide</a>
+        <a href="/cvrp" class="btn-home" style="text-decoration: none;">📦 Apri CVRP</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="art-wrapper">
+    <article class="art-card">
+      <div class="art-breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/guide">Guide Tecniche</a> &rsaquo; CVRP Logistica Consegne</div>
+      <h1>CVRP: ottimizzazione dei percorsi di consegna per furgoni e corrieri</h1>
+      <div class="art-meta">Lettura: 5 minuti &bull; Modello: Capacitated Vehicle Routing Problem</div>
+
+      <p>
+        Il <strong>CVRP (Capacitated Vehicle Routing Problem)</strong> è il modello di riferimento per la distribuzione merci da un magazzino centrale verso un elenco di clienti puntiformi: grossisti alimentari, corrieri espresso, distributori di ricambi, forniture B2B e consegne e-commerce.
+      </p>
+      <p>
+        A differenza del problema del commesso viaggiatore (TSP, che riguarda un solo veicolo), nel CVRP la flotta è composta da più furgoni o camion con <strong>capacità di carico limitata</strong> (espressa in kg, pallet o colli). Il modello decide contemporaneamente <em>quale veicolo serve ciascun cliente</em> e <em>in quale sequenza</em>, minimizzando i chilometri percorsi e il numero di mezzi impiegati.
+      </p>
+
+      <h2>1. Come funziona la logica matematica del CVRP</h2>
+      <p>
+        Il solutore MILP impone quattro regole rigorose:
+      </p>
+      <ul>
+        <li>Ogni cliente viene visitato esattamente una volta da un solo mezzo (nessuna consegna dimenticata né duplicata).</li>
+        <li>La somma dei pesi o dei colli assegnati a un veicolo non supera mai la sua portata massima.</li>
+        <li>Ogni mezzo parte dal deposito centrale e rientra al deposito al termine del giro.</li>
+        <li>Vengono eliminati i sottocicli sconnessi (vincoli MTZ), garantendo itinerari continui e fisicamente percorribili.</li>
+      </ul>
+
+      <h2>2. Esempio pratico risolto su OR-Route</h2>
+      <p>
+        Nell'esempio seguente, calcolato direttamente sul modulo CVRP di OR-Route, una flotta eterogenea distribuisce <strong>2.540 kg di merce</strong> partendo dal magazzino centrale. Il solutore suddivide i clienti in percorsi geograficamente compatti senza sovrapposizioni tra i mezzi.
+      </p>
+
+      <figure class="art-figure">
+        <img src="/guide/img/esempio-cvrp.jpg" alt="Esempio di soluzione CVRP su mappa con percorsi distinti per furgoni e costo totale 521.06 euro">
+        <figcaption>Output reale del modulo CVRP su OR-Route: 2.540 kg consegnati, 212,29 km complessivi e costo operativo di 521,06 € con stato Optimal.</figcaption>
+      </figure>
+
+      <table class="art-table">
+        <thead>
+          <tr><th>Parametro</th><th>Risultato esempio</th><th>Note pratiche</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Carico consegnato</td><td><strong>2.540 kg</strong></td><td>Distribuito rispettando la portata di ciascun furgone</td></tr>
+          <tr><td>Distanza totale</td><td><strong>212,29 km</strong></td><td>Calcolata lungo i collegamenti stradali reali</td></tr>
+          <tr><td>Costo complessivo</td><td><strong>521,06 €</strong></td><td>Include costo fisso dei mezzi attivati e costo €/km</td></tr>
+        </tbody>
+      </table>
+
+      <h2>3. Quando il CVRP è sufficiente e quando passare ad altri modelli</h2>
+      <p>
+        Scegliere il modello più semplice adatto ai propri vincoli accelera il calcolo e rende il piano più leggibile:
+      </p>
+      <ul>
+        <li><strong>Usa CVRP</strong> se hai un solo magazzino, consegne solo in scarico e nessun orario tassativo per singolo cliente.</li>
+        <li><strong>Passa a <a href="/vrptw" style="color:#38bdf8;">VRPTW</a></strong> se i clienti accettano scarichi solo in fasce orarie rigide (es. 08:00–10:30).</li>
+        <li><strong>Passa a <a href="/vrppd" style="color:#38bdf8;">VRPPD</a></strong> se lo stesso mezzo deve ritirare merce da un fornitore e consegnarla a un cliente nello stesso viaggio.</li>
+        <li><strong>Passa a <a href="/mdvrp" style="color:#38bdf8;">MDVRP</a></strong> se la tua azienda dispone di due o più magazzini sul territorio.</li>
+      </ul>
+
+      <h2>4. Come importare velocemente i propri clienti</h2>
+      <p>
+        Su OR-Route puoi inserire i punti di consegna in tre modi: digitando gli indirizzi (geocodificati automaticamente via OpenStreetMap Nominatim), cliccando direttamente sulla mappa oppure caricando un file <strong>Excel (.xlsx) o CSV</strong> con le colonne cliente, indirizzo/coordinate e peso in kg. Una volta calcolata la soluzione, puoi esportare il <em>Foglio di Viaggio</em> per ogni autista.
+      </p>
+
+      <div class="art-cta">
+        <div>
+          <strong style="color:#f8fafc; display:block; font-size:16px;">Calcola subito i giri della tua flotta</strong>
+          <span style="color:#cbd5e1; font-size:13.5px;">Carica i tuoi clienti o testa lo scenario preimpostato nel solutore CVRP.</span>
+        </div>
+        <a href="/cvrp">Apri Solutore CVRP &rarr;</a>
+      </div>
+
+      <div class="art-footer-nav">
+        <a href="/guide/carp-raccolta-rifiuti">&larr; Guida CARP</a>
+        <a href="/guide/vrptw-finestre-orarie-ztl">Prossima guida: VRPTW &amp; ZTL &rarr;</a>
+        <a href="/guide">Indice Guide</a>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

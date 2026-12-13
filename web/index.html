@@ -198,6 +198,9 @@
           <button class="btn btn-secondary btn-sm" onclick="switchMainTab('tab-faq', null)" title="Consulta le FAQ e la documentazione tecnica">
             📚 FAQ
           </button>
+          <a href="/guide" class="btn btn-secondary btn-sm" style="text-decoration: none; display: inline-flex; align-items: center; gap: 4px;" title="Guide pratiche con esempi reali su CARP, CVRP, VRPTW, DCARP e ROI">
+            📖 Guide
+          </a>
           <a href="/contatti" class="btn btn-secondary btn-sm" style="text-decoration: none; display: inline-flex; align-items: center; gap: 4px;" title="Invia richieste, segnalazioni o suggerimenti per la piattaforma">
             📩 Contatti
           </a>
@@ -918,6 +921,38 @@
             </div>
           </div>
         </div>
+        </div>
+      </div>
+
+      <!-- SEZIONE EDITORIALE: GUIDE TECNICHE & CASI APPLICATIVI -->
+      <div class="card" style="margin-top: 26px;">
+        <div class="card-header" style="margin-bottom: 14px;">
+          <div class="card-title">
+            <span class="icon">📖</span>
+            <span>Guide Tecniche &amp; Casi Applicativi di Ricerca Operativa</span>
+          </div>
+          <a href="/guide" class="btn btn-secondary btn-sm" style="text-decoration: none;">Vedi tutte le guide &rarr;</a>
+        </div>
+        <p style="font-size: 14px; color: var(--text-muted); line-height: 1.65; margin-bottom: 16px;">
+          Approfondimenti pratici con esempi numerici reali dal calcolatore OR-Route per scegliere il modello MILP corretto, preparare i dati della flotta e stimare il risparmio economico ed emissivo.
+        </p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
+          <a href="/guide/carp-raccolta-rifiuti" style="display: block; text-decoration: none; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 10px; padding: 14px 16px;">
+            <strong style="display: block; color: #f8fafc; font-size: 14px; margin-bottom: 4px;">🚛 CARP: Raccolta Rifiuti RSU</strong>
+            <span style="font-size: 12.5px; color: #94a3b8; line-height: 1.5; display: block;">Come ridurre i chilometri a vuoto (deadheading) e bilanciare i compattatori su rete stradale reale.</span>
+          </a>
+          <a href="/guide/cvrp-logistica-consegne" style="display: block; text-decoration: none; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 10px; padding: 14px 16px;">
+            <strong style="display: block; color: #f8fafc; font-size: 14px; margin-bottom: 4px;">📦 CVRP: Logistica &amp; Consegne</strong>
+            <span style="font-size: 12.5px; color: #94a3b8; line-height: 1.5; display: block;">Ottimizzare portate dei furgoni e sequenze clienti da un magazzino centrale.</span>
+          </a>
+          <a href="/guide/vrptw-finestre-orarie-ztl" style="display: block; text-decoration: none; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 10px; padding: 14px 16px;">
+            <strong style="display: block; color: #f8fafc; font-size: 14px; margin-bottom: 4px;">⏱️ VRPTW &amp; CARPTW: Orari e ZTL</strong>
+            <span style="font-size: 12.5px; color: #94a3b8; line-height: 1.5; display: block;">Gestire appuntamenti di scarico GDO, tempi di servizio e varchi ZTL senza ritardi.</span>
+          </a>
+          <a href="/guide/calcolo-roi-riduzione-co2-flotte" style="display: block; text-decoration: none; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 10px; padding: 14px 16px;">
+            <strong style="display: block; color: #f8fafc; font-size: 14px; margin-bottom: 4px;">📊 Calcolo ROI &amp; CO₂ Scope 1</strong>
+            <span style="font-size: 12.5px; color: #94a3b8; line-height: 1.5; display: block;">Formule chiare per stimare risparmio annuo di gasolio e tonnellate di CO₂ evitate.</span>
+          </a>
         </div>
       </div>
     </section>
@@ -5448,9 +5483,12 @@ min Z = ∑_{t=1}^{|T|} ∑_{k=1}^K [ c_f^k · y_k^t + ∑_{e ∈ R} c_e^s · x_
         <ul style="list-style: none; font-size: 12.5px; line-height: 1.9;">
           <li><a href="/" onclick="event.preventDefault(); switchMainTab('tab-selector', null); openAndScrollToWizard('step1');" style="color:var(--text-muted); text-decoration:none;">🧭 1. Compila Guida Scelta Modello</a></li>
           <li><a href="/" onclick="event.preventDefault(); switchMainTab('tab-selector', null);" style="color:var(--text-muted); text-decoration:none;">⚡ 2. Scegli Modello Direttamente (10 Modelli)</a></li>
+          <li><a href="/guide" style="color:var(--text-muted); text-decoration:none;">📖 Guide Tecniche &amp; Casi Studio</a></li>
           <li><a href="/faq" onclick="event.preventDefault(); switchMainTab('tab-faq', null);" style="color:var(--text-muted); text-decoration:none;">📚 Dispensa Matematica MILP &amp; FAQ</a></li>
+          <li><a href="/chi-siamo" style="color:var(--text-muted); text-decoration:none;">👤 Chi Siamo (Progetto &amp; Autore)</a></li>
           <li><a href="/contatti" style="color:var(--text-muted); text-decoration:none;">📩 Contatti, Richieste &amp; Suggerimenti</a></li>
           <li><a href="/privacy" style="color:var(--text-muted); text-decoration:none;">🔒 Privacy &amp; Cookie Policy (GDPR)</a></li>
+          <li><a href="/termini" style="color:var(--text-muted); text-decoration:none;">📜 Termini di Utilizzo &amp; Disclaimer</a></li>
         </ul>
       </div>
       <div>
@@ -5471,7 +5509,7 @@ min Z = ∑_{t=1}^{|T|} ∑_{k=1}^K [ c_f^k · y_k^t + ∑_{e ∈ R} c_e^s · x_
     </div>
     <div class="footer-bottom">
       <div>&copy; 2026 OR-Route &mdash; Piattaforma Aperta di Ricerca Operativa per Flotte Aziendali e Servizi RSU.</div>
-      <div>Sostenuta da Google AdSense, Link Referenziali Partner e Donazioni Libere degli Utenti &bull; <a href="/privacy" style="color: #38bdf8; text-decoration: underline;">Privacy &amp; Cookie Policy (GDPR)</a> &bull; <a href="/contatti" style="color: #38bdf8; text-decoration: underline;">Contatti</a></div>
+      <div>Sostenuta da Google AdSense e Donazioni Libere &bull; <a href="/chi-siamo" style="color: #38bdf8; text-decoration: underline;">Chi Siamo</a> &bull; <a href="/guide" style="color: #38bdf8; text-decoration: underline;">Guide</a> &bull; <a href="/privacy" style="color: #38bdf8; text-decoration: underline;">Privacy &amp; Cookie</a> &bull; <a href="/termini" style="color: #38bdf8; text-decoration: underline;">Termini</a> &bull; <a href="/contatti" style="color: #38bdf8; text-decoration: underline;">Contatti</a></div>
     </div>
   </footer>
 
@@ -5482,7 +5520,7 @@ min Z = ∑_{t=1}^{|T|} ∑_{k=1}^K [ c_f^k · y_k^t + ∑_{e ∈ R} c_e^s · x_
   <script src="i18n.js?v=20261116_1816"></script>
 
   <!-- Script Funzionalità -->
-  <script src="app.js?v=20261206_1030"></script>
+  <script src="app.js?v=20261213_1700"></script>
 
   <!-- Funzioni ausiliarie per il Modal OSM con Gestione Deposito -->
   <script>
