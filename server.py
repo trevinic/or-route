@@ -195,13 +195,33 @@ def load_pcarp_config() -> Dict[str, Any]:
     if os.path.exists(PCARP_CONFIG_PATH):
         try:
             with open(PCARP_CONFIG_PATH, "r", encoding="utf-8") as f:
-                return json.load(f)
+                data = json.load(f)
+            if isinstance(data, dict) and "config" in data and isinstance(data["config"], dict):
+                data = data["config"]
+            if isinstance(data, dict) and isinstance(data.get("streets"), list) and isinstance(data.get("vehicles"), list):
+                if "fractions_schedule" not in data or not isinstance(data["fractions_schedule"], dict):
+                    data["fractions_schedule"] = {k: dict(v) for k, v in pcarp_model.FRACTIONS_SCHEDULE.items()}
+                else:
+                    for d_k, d_def in pcarp_model.FRACTIONS_SCHEDULE.items():
+                        if d_k not in data["fractions_schedule"]:
+                            data["fractions_schedule"][d_k] = dict(d_def)
+                        elif "density_kg_m3" not in data["fractions_schedule"][d_k]:
+                            data["fractions_schedule"][d_k]["density_kg_m3"] = d_def["density_kg_m3"]
+                for v in data["vehicles"]:
+                    if "volume_m3" not in v or not v.get("volume_m3"):
+                        cap = float(v.get("capacity_kg", v.get("capacity", 4000)))
+                        v["volume_m3"] = round(cap / 250.0, 1)
+                return data
         except Exception:
             pass
     return pcarp_model.get_default_pcarp_scenario()
 
 
 def save_pcarp_config(cfg: Dict[str, Any]):
+    if isinstance(cfg, dict) and "config" in cfg and isinstance(cfg["config"], dict) and "streets" not in cfg:
+        cfg = cfg["config"]
+    if not isinstance(cfg, dict) or not isinstance(cfg.get("vehicles"), list) or not isinstance(cfg.get("streets"), list):
+        return
     os.makedirs(os.path.dirname(PCARP_CONFIG_PATH), exist_ok=True)
     with open(PCARP_CONFIG_PATH, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2, ensure_ascii=False)
@@ -1716,23 +1736,143 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
             try:
                 req_data = json.loads(body) if body.strip() and body != "{}" else {}
                 data = load_pcarp_config()
-                if "streets" in req_data:
+                if isinstance(req_data.get("config"), dict) and "streets" in req_data["config"]:
+                    data = req_data["config"]
+                    save_pcarp_config(data)
+                elif "streets" in req_data:
                     data = req_data
                     save_pcarp_config(data)
+
                 selected_day = req_data.get("selected_day", "ALL")
+                auto_balance = bool(req_data.get("auto_balance_calendar", False))
+                respect_locks = bool(req_data.get("respect_manual_locks", True))
+
                 res = pcarp_model.solve_pcarp(
-                    depot=data["depot"],
-                    streets=data["streets"],
-                    vehicles=data["vehicles"],
-                    selected_day=selected_day
+                    depot=data.get("depot") or {"id": 0, "lat": 45.6652, "lon": 12.2385},
+                    streets=data.get("streets", []),
+                    vehicles=data.get("vehicles", []),
+                    selected_day=selected_day,
+                    nodes=data.get("nodes"),
+                    depot_node=int(data.get("depot_node", 0)),
+                    depot_info=data.get("depot_info"),
+                    fractions_schedule=data.get("fractions_schedule"),
+                    auto_balance_calendar=auto_balance,
+                    respect_manual_locks=respect_locks,
                 )
+                if auto_balance:
+                    save_pcarp_config(data)
+                    res["updated_config"] = data
+
                 self.send_response(200)
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.end_headers()
-                self.wfile.write(json.dumps(res).encode("utf-8"))
+                self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            except Exception as e:
+                import traceback
+                traceback.print_exc()
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode("utf-8"))
+            return
+
+        elif path == "/api/pcarp/import_osm":
+            try:
+                from import_map import import_osm_by_place, import_osm_by_point
+                req = json.loads(body) if body else {}
+                place = req.get("place")
+                lat = req.get("lat")
+                lon = req.get("lon")
+                dist = int(req.get("dist", 600))
+                max_streets = int(req.get("max_streets", 0))
+                demand_per_meter = float(req.get("demand_per_meter", 1.2))
+                depot_query = req.get("depot_query") or req.get("depot")
+                depot_lat = req.get("depot_lat")
+                depot_lon = req.get("depot_lon")
+
+                if place:
+                    d_lat = float(depot_lat) if depot_lat is not None and str(depot_lat).strip() != "" else None
+                    d_lon = float(depot_lon) if depot_lon is not None and str(depot_lon).strip() != "" else None
+                    raw_carp_cfg = import_osm_by_place(
+                        place,
+                        depot_lat=d_lat,
+                        depot_lon=d_lon,
+                        depot_query=depot_query,
+                        demand_per_meter=demand_per_meter,
+                        max_streets=max_streets,
+                    )
+                elif lat is not None and lon is not None:
+                    raw_carp_cfg = import_osm_by_point(
+                        float(lat),
+                        float(lon),
+                        dist_meters=dist,
+                        demand_per_meter=demand_per_meter,
+                    )
+                    raw_carp_cfg["place_name"] = f"Area GPS ({float(lat):.4f}, {float(lon):.4f})"
+                else:
+                    raise ValueError("Specificare il nome di un Comune/Quartiere o coordinate GPS.")
+
+                pcarp_cfg = pcarp_model.convert_carp_osm_to_pcarp_config(
+                    raw_carp_cfg,
+                    existing_vehicles=None,
+                    auto_optimize_days=True,
+                )
+                save_pcarp_config(pcarp_cfg)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": True, "config": pcarp_cfg}, ensure_ascii=False).encode("utf-8"))
+            except Exception as e:
+                import traceback
+                traceback.print_exc()
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": False, "error": str(e), "traceback": traceback.format_exc()}).encode("utf-8"))
+            return
+
+        elif path == "/api/pcarp/sync_from_carp":
+            try:
+                carp_cfg = load_config()
+                pcarp_cfg = pcarp_model.convert_carp_osm_to_pcarp_config(
+                    carp_cfg,
+                    existing_vehicles=None,
+                    auto_optimize_days=True,
+                )
+                save_pcarp_config(pcarp_cfg)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": True, "config": pcarp_cfg}, ensure_ascii=False).encode("utf-8"))
+            except Exception as e:
+                import traceback
+                traceback.print_exc()
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode("utf-8"))
+            return
+
+        elif path == "/api/pcarp/auto_profile":
+            try:
+                req_data = json.loads(body) if body and body.strip() else {}
+                data = req_data.get("config") if isinstance(req_data.get("config"), dict) else load_pcarp_config()
+                reset_manual = bool(req_data.get("reset_manual", True))
+                summary = pcarp_model.apply_user_profiles_to_streets(
+                    streets=data.get("streets", []),
+                    vehicles=data.get("vehicles", []),
+                    depot=data.get("depot"),
+                    fractions_schedule=data.get("fractions_schedule"),
+                    reset_manual=reset_manual,
+                )
+                save_pcarp_config(data)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": True, "config": data, "summary": summary}, ensure_ascii=False).encode("utf-8"))
             except Exception as e:
                 self.send_response(500)
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.end_headers()
                 self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode("utf-8"))
             return
@@ -1742,12 +1882,12 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 data = json.loads(body)
                 save_pcarp_config(data)
                 self.send_response(200)
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.end_headers()
                 self.wfile.write(json.dumps({"success": True}).encode("utf-8"))
             except Exception as e:
                 self.send_response(500)
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.end_headers()
                 self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode("utf-8"))
             return
@@ -1756,9 +1896,9 @@ class CARPRequestHandler(http.server.SimpleHTTPRequestHandler):
             def_cfg = pcarp_model.get_default_pcarp_scenario()
             save_pcarp_config(def_cfg)
             self.send_response(200)
-            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Type", "application/json; charset=utf-8")
             self.end_headers()
-            self.wfile.write(json.dumps({"success": True, "config": def_cfg}).encode("utf-8"))
+            self.wfile.write(json.dumps({"success": True, "config": def_cfg}, ensure_ascii=False).encode("utf-8"))
             return
 
         # --------------------- CARPTW ENDPOINTS ---------------------

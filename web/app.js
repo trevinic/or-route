@@ -603,14 +603,18 @@ function syncWizardFleetToModels() {
   }
 
   // PCARP
-  if (State.pcarpConfig) {
-    State.pcarpConfig.vehicles = concreteVehicles.map(v => ({
-      name: v.name,
-      capacity_kg: v.capacity_kg || v.capacity,
-      fixed_cost: v.fixed_cost,
-      cost_per_km: v.cost_per_km,
-      description: v.category
-    }));
+  if (State.pcarpConfig && !State.pcarpCustomFleet) {
+    State.pcarpConfig.vehicles = concreteVehicles.map(v => {
+      const capKg = v.capacity_kg || v.capacity || 4000;
+      return {
+        name: v.name,
+        capacity_kg: capKg,
+        volume_m3: v.volume_m3 || Math.round((capKg / 250.0) * 10) / 10,
+        fixed_cost: v.fixed_cost,
+        cost_per_km: v.cost_per_km,
+        description: v.category
+      };
+    });
     if (State.activeTab === 'tab-pcarp') renderPcarpTables();
   }
 
@@ -757,13 +761,18 @@ async function applyWizardParametersToModel() {
   } else if (model === 'pcarp') {
     if (!State.pcarpConfig) await loadPcarpConfig();
     if (State.pcarpConfig) {
-      State.pcarpConfig.vehicles = concreteVehicles.map(v => ({
-        name: v.name,
-        capacity_kg: v.capacity_kg || v.capacity,
-        fixed_cost: v.fixed_cost,
-        cost_per_km: v.cost_per_km,
-        description: v.category
-      }));
+      State.pcarpCustomFleet = true;
+      State.pcarpConfig.vehicles = concreteVehicles.map(v => {
+        const capKg = v.capacity_kg || v.capacity || 4000;
+        return {
+          name: v.name,
+          capacity_kg: capKg,
+          volume_m3: v.volume_m3 || Math.round((capKg / 250.0) * 10) / 10,
+          fixed_cost: v.fixed_cost,
+          cost_per_km: v.cost_per_km,
+          description: v.category
+        };
+      });
       try {
         await fetch('/api/pcarp/config', {
           method: 'POST',
@@ -6705,29 +6714,119 @@ function drawMdvrpCanvas(canvasId, config, result) {
 }
 
 // ==========================================
-// 8. MODELLO PCARP: RACCOLTA SETTIMANALE DIFFERENZIATA
+// 8. MODELLO PCARP: RACCOLTA SETTIMANALE DIFFERENZIATA (OSM + MILP + PESO/VOLUME)
 // ==========================================
+const PCARP_DAYS = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+const PCARP_DAY_SHORT = {
+  'Lunedì': 'Lun',
+  'Martedì': 'Mar',
+  'Mercoledì': 'Mer',
+  'Giovedì': 'Gio',
+  'Venerdì': 'Ven',
+  'Sabato': 'Sab'
+};
+const PCARP_DEFAULT_FRACTIONS = {
+  'Lunedì':    { fraction: 'Organico / Umido',      short: 'Umido',    color: '#10b981', density_kg_m3: 450 },
+  'Martedì':   { fraction: 'Carta & Cartone',       short: 'Carta',    color: '#38bdf8', density_kg_m3: 210 },
+  'Mercoledì': { fraction: 'Plastica & Metalli',    short: 'Plastica', color: '#fbbf24', density_kg_m3: 115 },
+  'Giovedì':   { fraction: 'Organico / Umido',      short: 'Umido',    color: '#10b981', density_kg_m3: 450 },
+  'Venerdì':   { fraction: 'Secco Indifferenziato', short: 'Secco',    color: '#a855f7', density_kg_m3: 250 },
+  'Sabato':    { fraction: 'Vetro & Sfalci',        short: 'Vetro',    color: '#06b6d4', density_kg_m3: 580 }
+};
+const PCARP_PROFILE_DEFAULT_DAYS = {
+  commercial: { freq: 3, days: ['Lunedì', 'Mercoledì', 'Venerdì'], label: '🏬 Comm.' },
+  res_high:   { freq: 3, days: ['Martedì', 'Giovedì', 'Sabato'],   label: '🏘️ Alta D.' },
+  res_std:    { freq: 2, days: ['Lunedì', 'Giovedì'],              label: '🏠 Resid.' },
+  rural:      { freq: 1, days: ['Mercoledì'],                      label: '🌾 Perif.' }
+};
+const PCARP_FREQ_DEFAULT_DAYS = {
+  1: ['Mercoledì'],
+  2: ['Lunedì', 'Giovedì'],
+  3: ['Lunedì', 'Mercoledì', 'Venerdì'],
+  4: ['Lunedì', 'Martedì', 'Giovedì', 'Venerdì'],
+  6: ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato']
+};
+
+State.pcarpCustomFleet = false;
+State.pcarpMapAddMode = false;
+State.pcarpMapAddPoints = [];
+State.pcarpMapTempMarkers = [];
+
+function ensurePcarpConfigReady() {
+  if (State.pcarpConfig && State.pcarpConfig.config && Array.isArray(State.pcarpConfig.config.streets)) {
+    State.pcarpConfig = State.pcarpConfig.config;
+  }
+  if (!State.pcarpConfig || typeof State.pcarpConfig !== 'object') {
+    State.pcarpConfig = {
+      name: 'Calendario Settimanale PCARP',
+      place_name: 'Treviso Centro',
+      depot_node: 0,
+      depot: { id: 0, name: 'Cantiere Operativo Centrale', lat: 45.6652, lon: 12.2385 },
+      days: PCARP_DAYS.slice(),
+      fractions_schedule: JSON.parse(JSON.stringify(PCARP_DEFAULT_FRACTIONS)),
+      nodes: [{ id: 0, name: 'Cantiere Operativo Centrale', lat: 45.6652, lon: 12.2385 }],
+      vehicles: [
+        { name: 'Compattatore_Settimanale_1', capacity_kg: 4000, volume_m3: 16.0, fixed_cost: 120.0, cost_per_km: 1.40 }
+      ],
+      streets: []
+    };
+  }
+  if (!Array.isArray(State.pcarpConfig.vehicles)) State.pcarpConfig.vehicles = [];
+  if (!Array.isArray(State.pcarpConfig.streets)) State.pcarpConfig.streets = [];
+  if (!Array.isArray(State.pcarpConfig.nodes)) State.pcarpConfig.nodes = [];
+  if (!State.pcarpConfig.depot) {
+    State.pcarpConfig.depot = { id: 0, name: 'Cantiere Operativo Centrale', lat: 45.6652, lon: 12.2385 };
+  }
+  if (!State.pcarpConfig.fractions_schedule) {
+    State.pcarpConfig.fractions_schedule = JSON.parse(JSON.stringify(PCARP_DEFAULT_FRACTIONS));
+  }
+  State.pcarpConfig.vehicles.forEach(v => {
+    const cap = parseFloat(v.capacity_kg || v.capacity || 4000) || 4000;
+    v.capacity_kg = cap;
+    if (!v.volume_m3 || isNaN(parseFloat(v.volume_m3))) {
+      v.volume_m3 = Math.round((cap / 250.0) * 10) / 10;
+    }
+  });
+}
+
 async function loadPcarpConfig() {
   try {
     const res = await fetch('/api/pcarp/config');
     if (!res.ok) throw new Error('Errore caricamento config PCARP: ' + res.statusText);
-    const data = await res.json();
-    State.pcarpConfig = data;
-
-    // Sincronizza flotta dal wizard se configurata
-    if (!State.hasImportedConfigFile && typeof syncWizardFleetToModels === 'function') {
-      syncWizardFleetToModels();
-    }
+    const raw = await res.json();
+    State.pcarpConfig = (raw && raw.config && Array.isArray(raw.config.streets)) ? raw.config : raw;
+    ensurePcarpConfigReady();
 
     renderPcarpTables();
-    drawPcarpCanvas('pcarpCanvas', State.pcarpConfig, State.pcarpResult || null);
+    renderPcarpLeafletMap(State.pcarpConfig, State.pcarpResult || null, true);
   } catch (err) {
     console.error('Errore loadPcarpConfig:', err);
+    ensurePcarpConfigReady();
+    renderPcarpTables();
+    renderPcarpLeafletMap(State.pcarpConfig, State.pcarpResult || null, true);
   }
 }
 
-function renderPcarpTables() {
-  if (!State.pcarpConfig) return;
+function renderPcarpTables(highlightTarget) {
+  ensurePcarpConfigReady();
+
+  // Aggiorna badge Comune attivo
+  const placeBadge = document.getElementById('pcarpPlaceBadge');
+  if (placeBadge) {
+    const pName = State.pcarpConfig.place_name || State.pcarpConfig.name || 'Scenario Personalizzato';
+    placeBadge.innerText = `📍 ${pName}`;
+  }
+
+  // Riepilogo conteggio strade (raccolta vs raccordi di transito)
+  const allStreets = State.pcarpConfig.streets || [];
+  const serviceStreets = allStreets.filter(s => (parseFloat(s.demand_kg) || 0) > 0 && s.user_type !== 'transit');
+  const transitStreets = allStreets.length - serviceStreets.length;
+  const commCount = serviceStreets.filter(s => s.user_type === 'commercial').length;
+  const countSummary = document.getElementById('pcarpStreetsCountSummary');
+  if (countSummary) {
+    countSummary.innerText = `🛣️ ${serviceStreets.length} vie in raccolta (${commCount} comm., ${serviceStreets.length - commCount} resid./altre)` +
+      (transitStreets > 0 ? ` + ${transitStreets} archi stradali di transito` : '');
+  }
 
   // 1. Tabella Veicoli PCARP
   const vehTbody = document.getElementById('pcarpVehiclesBody');
@@ -6735,152 +6834,473 @@ function renderPcarpTables() {
     vehTbody.innerHTML = '';
     (State.pcarpConfig.vehicles || []).forEach((v, idx) => {
       const tr = document.createElement('tr');
+      if (highlightTarget && highlightTarget.type === 'vehicle' && highlightTarget.idx === idx) {
+        tr.style.background = 'rgba(56, 189, 248, 0.22)';
+        tr.style.transition = 'background 1.2s ease';
+        setTimeout(() => { tr.style.background = ''; }, 1600);
+      }
+      const capVal = parseFloat(v.capacity_kg || v.capacity || 4000) || 4000;
+      const volVal = parseFloat(v.volume_m3) || (Math.round((capVal / 250.0) * 10) / 10);
       tr.innerHTML = `
         <td>
-          <input type="text" class="cell-inp" style="width: 100%; font-weight: 600;" value="${v.name || 'Compattatore ' + (idx+1)}" onchange="updatePcarpVehicle(${idx}, 'name', this.value)">
+          <input type="text" class="cell-inp" style="width: 100%; font-weight: 600;" value="${(v.name || 'Compattatore_' + (idx + 1)).replace(/"/g, '&quot;')}" onchange="updatePcarpVehicle(${idx}, 'name', this.value)">
         </td>
         <td>
-          <input type="number" class="cell-inp" style="width: 100%; text-align: right;" min="100" max="50000" step="100" value="${v.capacity_kg || v.capacity || 4000}" onchange="updatePcarpVehicle(${idx}, 'capacity_kg', parseFloat(this.value)||4000)">
+          <input type="number" class="cell-inp" style="width: 100%; text-align: right;" min="200" max="50000" step="100" value="${capVal}" onchange="updatePcarpVehicle(${idx}, 'capacity_kg', parseFloat(this.value)||4000)">
         </td>
         <td>
-          <input type="number" class="cell-inp" style="width: 100%; text-align: right;" min="0" max="1000" step="5" value="${v.fixed_cost || 180}" onchange="updatePcarpVehicle(${idx}, 'fixed_cost', parseFloat(this.value)||0)">
+          <input type="number" class="cell-inp" style="width: 100%; text-align: right; color: #38bdf8;" min="2" max="120" step="0.5" value="${volVal}" onchange="updatePcarpVehicle(${idx}, 'volume_m3', parseFloat(this.value)||16)">
         </td>
         <td>
-          <input type="number" class="cell-inp" style="width: 100%; text-align: right;" min="0.1" max="10" step="0.05" value="${v.cost_per_km || 1.25}" onchange="updatePcarpVehicle(${idx}, 'cost_per_km', parseFloat(this.value)||1.25)">
+          <input type="number" class="cell-inp" style="width: 100%; text-align: right;" min="0" max="2000" step="5" value="${v.fixed_cost ?? 120}" onchange="updatePcarpVehicle(${idx}, 'fixed_cost', parseFloat(this.value)||0)">
+        </td>
+        <td>
+          <input type="number" class="cell-inp" style="width: 100%; text-align: right;" min="0.1" max="15" step="0.05" value="${v.cost_per_km ?? 1.40}" onchange="updatePcarpVehicle(${idx}, 'cost_per_km', parseFloat(this.value)||1.4)">
         </td>
         <td style="text-align: center;">
-          <button class="btn btn-secondary btn-sm" style="padding: 2px 7px; color: #ef4444;" onclick="removePcarpVehicle(${idx})">✕</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="padding: 2px 7px; color: #ef4444;" onclick="removePcarpVehicle(${idx})" title="Rimuovi compattatore">✕</button>
         </td>
       `;
       vehTbody.appendChild(tr);
     });
+    if (highlightTarget && highlightTarget.type === 'vehicle') {
+      const wrap = document.getElementById('pcarpVehiclesTableWrap');
+      if (wrap) wrap.scrollTop = wrap.scrollHeight;
+    }
   }
 
   // 2. Tabella Stradario Settimanale PCARP
   const strTbody = document.getElementById('pcarpStreetsBody');
   if (strTbody) {
     strTbody.innerHTML = '';
-    const daysList = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
-    const dayShort = { 'Lunedì': 'Lun', 'Martedì': 'Mar', 'Mercoledì': 'Mer', 'Giovedì': 'Gio', 'Venerdì': 'Ven', 'Sabato': 'Sab' };
-    
-    (State.pcarpConfig.streets || []).forEach((s, idx) => {
-      const tr = document.createElement('tr');
-      const curDays = s.days || [];
+    const searchVal = (document.getElementById('pcarpStreetSearch')?.value || '').trim().toLowerCase();
+    const fracSched = State.pcarpConfig.fractions_schedule || PCARP_DEFAULT_FRACTIONS;
 
-      let pillsHtml = `<div style="display: flex; gap: 4px; flex-wrap: wrap;">`;
-      daysList.forEach(d => {
+    allStreets.forEach((s, realIdx) => {
+      const isTransitOnly = ((parseFloat(s.demand_kg) || 0) <= 0 && (s.user_type === 'transit' || s.zone_type === 'transit' || s.id === 'R0'));
+      if (isTransitOnly) return; // Gli archi di puro raccordo stradale restano nel grafo ma non intasano la tabella utenze
+
+      const sName = String(s.name || ('Via ' + (s.id || realIdx + 1)));
+      if (searchVal && !sName.toLowerCase().includes(searchVal)) return;
+
+      const tr = document.createElement('tr');
+      if (highlightTarget && highlightTarget.type === 'street' && highlightTarget.idx === realIdx) {
+        tr.style.background = 'rgba(16, 185, 129, 0.22)';
+        tr.style.transition = 'background 1.2s ease';
+        setTimeout(() => { tr.style.background = ''; }, 1800);
+      }
+
+      const curDays = Array.isArray(s.days) ? s.days : [];
+      const uType = (s.user_type && PCARP_PROFILE_DEFAULT_DAYS[s.user_type]) ? s.user_type : 'res_std';
+      const freqVal = parseInt(s.freq_per_week) || curDays.length || 2;
+
+      let pillsHtml = `<div style="display: flex; gap: 3px; flex-wrap: wrap; align-items: center;">`;
+      PCARP_DAYS.forEach(d => {
         const isSelected = curDays.includes(d);
+        const fCol = (fracSched[d] && fracSched[d].color) ? fracSched[d].color : '#3b82f6';
+        const activeStyle = isSelected
+          ? `background: ${fCol}; border-color: ${fCol}; color: #06101e; font-weight: 800;`
+          : `background: rgba(15,23,42,0.7); color: #94a3b8;`;
         pillsHtml += `
-          <button type="button" class="btn btn-sm ${isSelected ? 'btn-primary' : 'btn-secondary'}" 
-            style="padding: 2px 6px; font-size: 11px; border-radius: 4px;"
-            onclick="togglePcarpStreetDay(${idx}, '${d}')">${dayShort[d]}</button>
+          <button type="button" class="btn btn-sm"
+            style="padding: 2px 5px; font-size: 10.5px; border-radius: 4px; ${activeStyle}"
+            title="${d} (${(fracSched[d] && fracSched[d].fraction) || ''})"
+            onclick="togglePcarpStreetDay(${realIdx}, '${d}')">${PCARP_DAY_SHORT[d]}</button>
         `;
       });
+      if (s.manual_days) {
+        pillsHtml += `<button type="button" onclick="unlockPcarpStreetManualDays(${realIdx})" title="Giorni bloccati manualmente. Clicca per sbloccare nell'ottimizzazione MILP" style="background:transparent;border:none;cursor:pointer;font-size:11px;padding:0 2px;">🔒</button>`;
+      }
       pillsHtml += `</div>`;
+
+      const kmVal = parseFloat(s.length_km || ((parseFloat(s.length_m) || 500) / 1000.0)) || 0.5;
 
       tr.innerHTML = `
         <td>
-          <input type="text" class="cell-inp" style="width: 100%; font-weight: 500;" value="${s.name || 'Via ' + s.id}" onchange="updatePcarpStreet(${idx}, 'name', this.value)">
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <button type="button" onclick="focusPcarpStreetOnMap(${realIdx})" title="Centra questa via sulla mappa" style="background:transparent;border:none;color:#38bdf8;cursor:pointer;padding:0 2px;font-size:12px;">🎯</button>
+            <input type="text" class="cell-inp" style="width: 100%; font-weight: 500; font-size: 12px;" value="${sName.replace(/"/g, '&quot;')}" onchange="updatePcarpStreet(${realIdx}, 'name', this.value)">
+          </div>
         </td>
         <td>
-          <input type="number" class="cell-inp" style="width: 100%; text-align: right;" min="0.1" max="50" step="0.1" value="${s.length_km || 1.0}" onchange="updatePcarpStreet(${idx}, 'length_km', parseFloat(this.value)||1.0)">
+          <div style="display: flex; gap: 3px;">
+            <select class="cell-inp" style="font-size: 11px; padding: 2px 3px; width: 82px;" onchange="updatePcarpStreetProfile(${realIdx}, this.value)" title="Profilo Utenza">
+              <option value="commercial" ${uType === 'commercial' ? 'selected' : ''}>🏬 Comm.</option>
+              <option value="res_high" ${uType === 'res_high' ? 'selected' : ''}>🏘️ Alta D.</option>
+              <option value="res_std" ${uType === 'res_std' ? 'selected' : ''}>🏠 Resid.</option>
+              <option value="rural" ${uType === 'rural' ? 'selected' : ''}>🌾 Perif.</option>
+            </select>
+            <select class="cell-inp" style="font-size: 11px; padding: 2px 2px; width: 38px; color: #34d399; font-weight: 700;" onchange="updatePcarpStreetFreq(${realIdx}, parseInt(this.value)||2)" title="Passaggi a settimana">
+              <option value="1" ${freqVal === 1 ? 'selected' : ''}>1g</option>
+              <option value="2" ${freqVal === 2 ? 'selected' : ''}>2g</option>
+              <option value="3" ${freqVal === 3 ? 'selected' : ''}>3g</option>
+              <option value="4" ${freqVal === 4 ? 'selected' : ''}>4g</option>
+              <option value="6" ${freqVal >= 6 ? 'selected' : ''}>6g</option>
+            </select>
+          </div>
         </td>
         <td>
-          <input type="number" class="cell-inp" style="width: 100%; text-align: right;" min="10" max="20000" step="50" value="${s.demand_kg || 500}" onchange="updatePcarpStreet(${idx}, 'demand_kg', parseFloat(this.value)||500)">
+          <input type="number" class="cell-inp" style="width: 100%; text-align: right; font-size: 12px;" min="0.05" max="50" step="0.05" value="${kmVal.toFixed(2)}" onchange="updatePcarpStreet(${realIdx}, 'length_km', parseFloat(this.value)||0.5)">
         </td>
         <td>
-          ${pillsHtml}
+          <input type="number" class="cell-inp" style="width: 100%; text-align: right; font-size: 12px;" min="10" max="25000" step="20" value="${Math.round(parseFloat(s.demand_kg) || 500)}" onchange="updatePcarpStreet(${realIdx}, 'demand_kg', parseFloat(this.value)||500)">
         </td>
+        <td>${pillsHtml}</td>
         <td style="text-align: center;">
-          <button class="btn btn-secondary btn-sm" style="padding: 2px 7px; color: #ef4444;" onclick="removePcarpStreet(${idx})">✕</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="padding: 2px 6px; color: #ef4444;" onclick="removePcarpStreet(${realIdx})" title="Elimina via">✕</button>
         </td>
       `;
       strTbody.appendChild(tr);
     });
+
+    if (highlightTarget && highlightTarget.type === 'street') {
+      const wrap = document.getElementById('pcarpStreetsTableWrap');
+      if (wrap) wrap.scrollTop = wrap.scrollHeight;
+    }
   }
 }
 
 function updatePcarpVehicle(idx, field, val) {
-  if (!State.pcarpConfig || !State.pcarpConfig.vehicles[idx]) return;
-  State.pcarpConfig.vehicles[idx][field] = val;
+  ensurePcarpConfigReady();
+  const v = State.pcarpConfig.vehicles[idx];
+  if (!v) return;
+  State.pcarpCustomFleet = true;
+  if (field === 'capacity_kg') {
+    const oldCap = parseFloat(v.capacity_kg) || 4000;
+    const oldVol = parseFloat(v.volume_m3) || (oldCap / 250.0);
+    v.capacity_kg = val;
+    if (Math.abs(oldVol - oldCap / 250.0) < 0.8) {
+      v.volume_m3 = Math.round((val / 250.0) * 10) / 10;
+      renderPcarpTables();
+    }
+  } else {
+    v[field] = val;
+  }
   savePcarpConfigToServer();
 }
 
-function addPcarpVehicleRow() {
-  if (!State.pcarpConfig) return;
-  const count = (State.pcarpConfig.vehicles || []).length + 1;
+async function addPcarpVehicleRow() {
+  if (!State.pcarpConfig) {
+    await loadPcarpConfig();
+  }
+  ensurePcarpConfigReady();
+  State.pcarpCustomFleet = true;
+  const count = State.pcarpConfig.vehicles.length + 1;
   State.pcarpConfig.vehicles.push({
-    name: `Compattatore_${count}`,
-    capacity_kg: 4500,
-    fixed_cost: 189.0,
-    cost_per_km: 1.25,
-    description: 'Compattatore 2 Assi'
+    name: `Compattatore_Settimanale_${count}`,
+    capacity_kg: 4000,
+    volume_m3: 16.0,
+    fixed_cost: 120.0,
+    cost_per_km: 1.40,
+    max_shift_hours: 6.0,
+    description: 'Compattatore 2 Assi 4.0t / 16m³'
   });
-  renderPcarpTables();
-  savePcarpConfigToServer();
+  const newIdx = State.pcarpConfig.vehicles.length - 1;
+  renderPcarpTables({ type: 'vehicle', idx: newIdx });
+  await savePcarpConfigToServer();
+  showToast(`🚛 Compattatore_Settimanale_${count} (4.000 kg / 16 m³) aggiunto alla flotta!`);
 }
 
 function removePcarpVehicle(idx) {
-  if (!State.pcarpConfig || !State.pcarpConfig.vehicles) return;
+  ensurePcarpConfigReady();
   if (State.pcarpConfig.vehicles.length <= 1) {
-    alert('Devi mantenere almeno un compattatore nella flotta!');
+    showToast('⚠️ Mantieni almeno un compattatore attivo nella flotta!');
     return;
   }
-  State.pcarpConfig.vehicles.splice(idx, 1);
+  const removed = State.pcarpConfig.vehicles.splice(idx, 1);
+  State.pcarpCustomFleet = true;
   renderPcarpTables();
   savePcarpConfigToServer();
+  showToast(`🗑️ Rimossa unità ${removed[0]?.name || ''}.`);
 }
 
 function updatePcarpStreet(idx, field, val) {
-  if (!State.pcarpConfig || !State.pcarpConfig.streets[idx]) return;
-  State.pcarpConfig.streets[idx][field] = val;
+  ensurePcarpConfigReady();
+  const s = State.pcarpConfig.streets[idx];
+  if (!s) return;
+  s[field] = val;
+  if (field === 'length_km') {
+    s.length_m = Math.round((parseFloat(val) || 0.5) * 1000.0);
+  }
   savePcarpConfigToServer();
-  drawPcarpCanvas('pcarpCanvas', State.pcarpConfig, State.pcarpResult || null);
+  renderPcarpLeafletMap(State.pcarpConfig, State.pcarpResult || null, false);
+}
+
+function updatePcarpStreetProfile(idx, profileKey) {
+  ensurePcarpConfigReady();
+  const s = State.pcarpConfig.streets[idx];
+  if (!s) return;
+  const prof = PCARP_PROFILE_DEFAULT_DAYS[profileKey] || PCARP_PROFILE_DEFAULT_DAYS.res_std;
+  s.user_type = profileKey;
+  s.zone_type = profileKey;
+  s.freq_per_week = prof.freq;
+  if (!s.manual_days) {
+    s.days = prof.days.slice();
+  }
+  renderPcarpTables();
+  savePcarpConfigToServer();
+  renderPcarpLeafletMap(State.pcarpConfig, State.pcarpResult || null, false);
+}
+
+function updatePcarpStreetFreq(idx, newFreq) {
+  ensurePcarpConfigReady();
+  const s = State.pcarpConfig.streets[idx];
+  if (!s) return;
+  s.freq_per_week = newFreq;
+  s.days = (PCARP_FREQ_DEFAULT_DAYS[newFreq] || ['Lunedì', 'Giovedì']).slice();
+  s.manual_days = false;
+  renderPcarpTables();
+  savePcarpConfigToServer();
+  renderPcarpLeafletMap(State.pcarpConfig, State.pcarpResult || null, false);
+}
+
+function unlockPcarpStreetManualDays(idx) {
+  ensurePcarpConfigReady();
+  const s = State.pcarpConfig.streets[idx];
+  if (!s) return;
+  s.manual_days = false;
+  renderPcarpTables();
+  savePcarpConfigToServer();
+  showToast(`🔓 "${s.name}" sbloccata: verrà inclusa nel prossimo bilanciamento MILP.`);
 }
 
 function togglePcarpStreetDay(idx, dayName) {
-  if (!State.pcarpConfig || !State.pcarpConfig.streets[idx]) return;
+  ensurePcarpConfigReady();
   const s = State.pcarpConfig.streets[idx];
-  if (!s.days) s.days = [];
+  if (!s) return;
+  if (!Array.isArray(s.days)) s.days = [];
   const pos = s.days.indexOf(dayName);
   if (pos >= 0) {
     s.days.splice(pos, 1);
   } else {
     s.days.push(dayName);
   }
+  s.freq_per_week = s.days.length;
+  s.manual_days = true;
   renderPcarpTables();
   savePcarpConfigToServer();
+  renderPcarpLeafletMap(State.pcarpConfig, State.pcarpResult || null, false);
 }
 
-function addPcarpStreetRow() {
-  if (!State.pcarpConfig) return;
-  const count = (State.pcarpConfig.streets || []).length + 1;
-  const depLat = (State.pcarpConfig.depot && State.pcarpConfig.depot.lat) || 45.667;
-  const depLon = (State.pcarpConfig.depot && State.pcarpConfig.depot.lon) || 12.245;
-  const offset = 0.005 * count;
+function _computeHaversineKmJs(lat1, lon1, lat2, lon2) {
+  const R = 6371.0;
+  const dLat = (lat2 - lat1) * Math.PI / 180.0;
+  const dLon = (lon2 - lon1) * Math.PI / 180.0;
+  const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(lat1 * Math.PI / 180.0) * Math.cos(lat2 * Math.PI / 180.0) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+}
 
-  State.pcarpConfig.streets.push({
-    id: count,
-    name: `Nuova Via Settimanale ${count}`,
-    lat1: depLat + offset,
-    lon1: depLon + offset,
-    lat2: depLat + offset + 0.003,
-    lon2: depLon + offset + 0.003,
-    length_km: 2.0,
-    demand_kg: 1500,
-    days: ['Lunedì', 'Giovedì']
-  });
-  renderPcarpTables();
-  savePcarpConfigToServer();
-  drawPcarpCanvas('pcarpCanvas', State.pcarpConfig, State.pcarpResult || null);
+function _insertConnectedPcarpStreet(name, lat1, lon1, lat2, lon2, demandKg, userType) {
+  ensurePcarpConfigReady();
+  const nodes = State.pcarpConfig.nodes;
+  let maxNodeId = nodes.reduce((m, n) => Math.max(m, parseInt(n.id) || 0), 0);
+
+  function snapOrAddNode(lat, lon, label) {
+    let bestId = null;
+    let bestDist = 0.045; // 45m snap all'incrocio esistente
+    nodes.forEach(n => {
+      if (typeof n.lat === 'number' && typeof n.lon === 'number') {
+        const d = _computeHaversineKmJs(lat, lon, n.lat, n.lon);
+        if (d <= bestDist) {
+          bestDist = d;
+          bestId = n.id;
+        }
+      }
+    });
+    if (bestId !== null) return bestId;
+    maxNodeId += 1;
+    nodes.push({ id: maxNodeId, name: label, lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) });
+    return maxNodeId;
+  }
+
+  const uId = snapOrAddNode(lat1, lon1, `${name} (Inizio)`);
+  let vId = snapOrAddNode(lat2, lon2, `${name} (Fine)`);
+  if (uId === vId) {
+    maxNodeId += 1;
+    vId = maxNodeId;
+    nodes.push({ id: vId, name: `${name} (Fine)`, lat: Number((lat2 + 0.0012).toFixed(6)), lon: Number((lon2 + 0.0012).toFixed(6)) });
+  }
+
+  const uNode = nodes.find(n => n.id === uId) || { lat: lat1, lon: lon1 };
+  const vNode = nodes.find(n => n.id === vId) || { lat: lat2, lon: lon2 };
+  const lenKm = Math.max(0.15, Math.round(_computeHaversineKmJs(uNode.lat, uNode.lon, vNode.lat, vNode.lon) * 1.15 * 100) / 100);
+  const prof = PCARP_PROFILE_DEFAULT_DAYS[userType] || PCARP_PROFILE_DEFAULT_DAYS.res_std;
+  const count = State.pcarpConfig.streets.filter(s => (parseFloat(s.demand_kg) || 0) > 0).length + 1;
+
+  const newStreet = {
+    id: `SM_${Date.now().toString().slice(-4)}_${count}`,
+    name: name || `Nuova Via Comunale ${count}`,
+    u: uId,
+    v: vId,
+    lat1: uNode.lat,
+    lon1: uNode.lon,
+    lat2: vNode.lat,
+    lon2: vNode.lon,
+    length_km: lenKm,
+    length_m: Math.round(lenKm * 1000),
+    transit_cost: Math.round(lenKm * 10 * 10) / 10,
+    service_cost: Math.round(lenKm * 18 * 10) / 10,
+    demand_kg: demandKg || 950,
+    user_type: userType || 'res_std',
+    zone_type: userType || 'res_std',
+    freq_per_week: prof.freq,
+    days: prof.days.slice(),
+    manual_days: false,
+    geometry: [[uNode.lat, uNode.lon], [vNode.lat, vNode.lon]]
+  };
+
+  State.pcarpConfig.streets.push(newStreet);
+  return State.pcarpConfig.streets.length - 1;
+}
+
+async function addPcarpStreetRow() {
+  if (!State.pcarpConfig) {
+    await loadPcarpConfig();
+  }
+  ensurePcarpConfigReady();
+
+  // Svuota eventuale filtro di ricerca così la nuova via è subito visibile
+  const searchInp = document.getElementById('pcarpStreetSearch');
+  if (searchInp && searchInp.value) searchInp.value = '';
+
+  const serviceStreets = State.pcarpConfig.streets.filter(s => (parseFloat(s.demand_kg) || 0) > 0);
+  const count = serviceStreets.length + 1;
+
+  // Aggancia l'inizio della nuova via a un incrocio reale esistente così il compattatore la raggiunge lungo la rete stradale!
+  const nodes = State.pcarpConfig.nodes || [];
+  let startLat = (State.pcarpConfig.depot && State.pcarpConfig.depot.lat) || 45.6652;
+  let startLon = (State.pcarpConfig.depot && State.pcarpConfig.depot.lon) || 12.2385;
+  if (nodes.length > 1) {
+    const anchor = nodes[(count % (nodes.length - 1)) + 1] || nodes[nodes.length - 1];
+    if (anchor && typeof anchor.lat === 'number') {
+      startLat = anchor.lat;
+      startLon = anchor.lon;
+    }
+  } else if (serviceStreets.length > 0) {
+    const lastSt = serviceStreets[serviceStreets.length - 1];
+    startLat = parseFloat(lastSt.lat2) || startLat;
+    startLon = parseFloat(lastSt.lon2) || startLon;
+  }
+
+  const angle = (count * 1.15) % (2 * Math.PI);
+  const endLat = startLat + 0.0028 * Math.sin(angle);
+  const endLon = startLon + 0.0036 * Math.cos(angle);
+
+  const newIdx = _insertConnectedPcarpStreet(
+    `Nuova Via Comunale ${count}`,
+    startLat,
+    startLon,
+    endLat,
+    endLon,
+    900,
+    'res_std'
+  );
+
+  renderPcarpTables({ type: 'street', idx: newIdx });
+  renderPcarpLeafletMap(State.pcarpConfig, State.pcarpResult || null, false);
+  await savePcarpConfigToServer();
+  showToast(`🛣️ "Nuova Via Comunale ${count}" aggiunta e collegata alla rete! Premi "⚡ Risolvi" per aggiornare i giri.`);
+}
+
+function togglePcarpMapAddStreetMode() {
+  ensurePcarpConfigReady();
+  if (State.pcarpMapAddMode) {
+    cancelPcarpMapAddMode();
+    return;
+  }
+  State.pcarpMapAddMode = true;
+  State.pcarpMapAddPoints = [];
+  const bar = document.getElementById('pcarpMapActionBar');
+  const msg = document.getElementById('pcarpMapActionMsg');
+  const btn = document.getElementById('btnPcarpMapDrawStreet');
+  if (bar) bar.style.display = 'flex';
+  if (msg) msg.innerText = '📍 Passo 1/2: Clicca sulla mappa il punto di INIZIO della nuova via...';
+  if (btn) {
+    btn.style.borderColor = '#38bdf8';
+    btn.style.color = '#38bdf8';
+  }
+  document.getElementById('pcarpMap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function cancelPcarpMapAddMode() {
+  State.pcarpMapAddMode = false;
+  State.pcarpMapAddPoints = [];
+  const bar = document.getElementById('pcarpMapActionBar');
+  const btn = document.getElementById('btnPcarpMapDrawStreet');
+  if (bar) bar.style.display = 'none';
+  if (btn) {
+    btn.style.borderColor = '';
+    btn.style.color = '';
+  }
+  const map = State.leafletMaps && State.leafletMaps['pcarpMap'];
+  if (map && State.pcarpMapTempMarkers) {
+    State.pcarpMapTempMarkers.forEach(m => { try { map.removeLayer(m); } catch (_) {} });
+  }
+  State.pcarpMapTempMarkers = [];
+}
+
+async function handlePcarpMapClickAddStreet(e) {
+  if (!State.pcarpMapAddMode || !e || !e.latlng) return;
+  const map = State.leafletMaps && State.leafletMaps['pcarpMap'];
+  const pt = [e.latlng.lat, e.latlng.lng];
+  State.pcarpMapAddPoints.push(pt);
+
+  if (map) {
+    const mk = L.circleMarker(pt, { radius: 7, color: '#ffffff', fillColor: '#10b981', fillOpacity: 1, weight: 2 }).addTo(map);
+    State.pcarpMapTempMarkers.push(mk);
+  }
+
+  const msg = document.getElementById('pcarpMapActionMsg');
+  if (State.pcarpMapAddPoints.length === 1) {
+    if (msg) msg.innerText = '📍 Passo 2/2: Ora clicca il punto di FINE della via sulla mappa...';
+    return;
+  }
+
+  const [p1, p2] = State.pcarpMapAddPoints;
+  cancelPcarpMapAddMode();
+
+  const count = (State.pcarpConfig.streets || []).filter(s => (parseFloat(s.demand_kg) || 0) > 0).length + 1;
+  const customName = prompt('Nome della nuova via da inserire nel calendario settimanale:', `Via Disegnata ${count}`);
+  if (customName === null) return;
+
+  const newIdx = _insertConnectedPcarpStreet(
+    customName.trim() || `Via Disegnata ${count}`,
+    p1[0], p1[1], p2[0], p2[1],
+    950,
+    'res_std'
+  );
+  renderPcarpTables({ type: 'street', idx: newIdx });
+  renderPcarpLeafletMap(State.pcarpConfig, State.pcarpResult || null, false);
+  await savePcarpConfigToServer();
+  showToast(`✅ Via "${State.pcarpConfig.streets[newIdx].name}" aggiunta sulla mappa! Premi "⚡ Risolvi" per aggiornare i percorsi.`);
+}
+
+function focusPcarpStreetOnMap(idx) {
+  ensurePcarpConfigReady();
+  const s = State.pcarpConfig.streets[idx];
+  const map = State.leafletMaps && State.leafletMaps['pcarpMap'];
+  if (!s || !map) return;
+  const bounds = L.latLngBounds();
+  if (Array.isArray(s.geometry) && s.geometry.length >= 2) {
+    s.geometry.forEach(pt => bounds.extend([pt[0], pt[1]]));
+  } else if (typeof s.lat1 === 'number' && typeof s.lat2 === 'number') {
+    bounds.extend([s.lat1, s.lon1]);
+    bounds.extend([s.lat2, s.lon2]);
+  }
+  if (bounds.isValid()) {
+    map.fitBounds(bounds, { padding: [55, 55], maxZoom: 17 });
+  }
 }
 
 function removePcarpStreet(idx) {
-  if (!State.pcarpConfig || !State.pcarpConfig.streets) return;
-  State.pcarpConfig.streets.splice(idx, 1);
+  ensurePcarpConfigReady();
+  if (!State.pcarpConfig.streets[idx]) return;
+  const removed = State.pcarpConfig.streets.splice(idx, 1);
   renderPcarpTables();
   savePcarpConfigToServer();
-  drawPcarpCanvas('pcarpCanvas', State.pcarpConfig, State.pcarpResult || null);
+  renderPcarpLeafletMap(State.pcarpConfig, State.pcarpResult || null, false);
+  showToast(`🗑️ Via "${removed[0]?.name || ''}" rimossa dallo stradario.`);
 }
 
 async function savePcarpConfigToServer() {
@@ -6896,68 +7316,145 @@ async function savePcarpConfigToServer() {
   }
 }
 
+async function syncPcarpFromCarp() {
+  showToast('🔄 Importazione stradario comunale dal modulo CARP e bilanciamento settimanale in corso...');
+  try {
+    const res = await fetch('/api/pcarp/sync_from_carp', { method: 'POST' });
+    const data = await res.json();
+    if (!data.success || !data.config) {
+      throw new Error(data.error || 'Impossibile sincronizzare la rete CARP.');
+    }
+    State.pcarpConfig = data.config;
+    State.pcarpResult = null;
+    State.pcarpCustomFleet = true;
+    renderPcarpTables();
+    renderPcarpLeafletMap(State.pcarpConfig, null, true);
+    await solvePcarp(false);
+    showToast(`✅ Rete "${data.config.place_name || 'CARP'}" importata nel PCARP con profili utenza e calendario Lun–Sab!`);
+  } catch (err) {
+    alert('Errore sincronizzazione da CARP: ' + err.message);
+  }
+}
+
+async function autoProfilePcarpStreets() {
+  ensurePcarpConfigReady();
+  showToast('🏷️ Classificazione profili Residenziale/Commerciale e bilanciamento MILP in corso...');
+  try {
+    const res = await fetch('/api/pcarp/auto_profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ config: State.pcarpConfig, reset_manual: true })
+    });
+    const data = await res.json();
+    if (!data.success || !data.config) throw new Error(data.error || 'Errore profilazione utenze');
+    State.pcarpConfig = data.config;
+    renderPcarpTables();
+    await solvePcarp(false);
+    showToast('✅ Profili utenza applicati e calendario settimanale riequilibrato!');
+  } catch (err) {
+    alert('Errore auto-profilazione PCARP: ' + err.message);
+  }
+}
+
 function filterPcarpDay(day) {
   State.pcarpSelectedDay = day;
 
-  // Aggiorna classi bottoni giorno
   document.querySelectorAll('.pcarp-day-btn').forEach(btn => btn.classList.remove('active'));
   const activeBtn = document.getElementById(`btnDayPcarp_${day}`);
   if (activeBtn) activeBtn.classList.add('active');
 
-  // Aggiorna badge mappa
   const badge = document.getElementById('pcarpMapBadge');
+  const fracSched = (State.pcarpConfig && State.pcarpConfig.fractions_schedule) || PCARP_DEFAULT_FRACTIONS;
   if (badge) {
-    badge.innerText = (day === 'ALL') ? 'Visualizzazione: Settimana Completa' : `Visualizzazione: ${day}`;
+    if (day === 'ALL') {
+      badge.innerText = 'Visualizzazione: Settimana Completa (Lun–Sab)';
+    } else {
+      const f = fracSched[day] || {};
+      badge.innerText = `${day} — ${f.fraction || ''} (${f.density_kg_m3 || 250} kg/m³)`;
+    }
   }
 
-  // Ridisegna mappa e report
   if (State.pcarpResult) {
+    renderPcarpWeeklyBalance(State.pcarpResult);
     renderPcarpReport(State.pcarpResult);
   }
-  drawPcarpCanvas('pcarpCanvas', State.pcarpConfig, State.pcarpResult || null);
+  renderPcarpLeafletMap(State.pcarpConfig, State.pcarpResult || null, false);
 }
 
-async function solvePcarp() {
+async function solvePcarp(autoBalance = false) {
+  ensurePcarpConfigReady();
   const btn = document.getElementById('btnSolvePcarp');
+  const btnBal = document.getElementById('btnAutoBalancePcarp');
   if (btn) {
     btn.disabled = true;
-    btn.innerText = '⏳ Calcolo Calendario Ottimo...';
+    btn.innerText = autoBalance ? '⏳ Bilanciamento MILP + Routing...' : '⏳ Calcolo Percorsi Stradali...';
   }
+  if (btnBal) btnBal.disabled = true;
 
   try {
     const payload = {
-      selected_day: State.pcarpSelectedDay || 'ALL'
+      config: State.pcarpConfig,
+      selected_day: State.pcarpSelectedDay || 'ALL',
+      auto_balance_calendar: !!autoBalance,
+      respect_manual_locks: true
     };
     const res = await fetch('/api/pcarp/solve', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-    if (!res.ok) throw new Error('Errore durante il calcolo PCARP: ' + res.statusText);
     const data = await res.json();
-    State.pcarpResult = data;
+    if (!res.ok || data.success === false) {
+      throw new Error(data.error || res.statusText);
+    }
 
-    // Aggiornamento KPI Card
+    if (data.updated_config && Array.isArray(data.updated_config.streets)) {
+      State.pcarpConfig = data.updated_config;
+      renderPcarpTables();
+    }
+
+    State.pcarpResult = data;
+    const ws = data.weekly_summary || {};
+
+    // Aggiornamento 6 KPI Card
     const kmEl = document.getElementById('pcarpKpiKm');
     const costEl = document.getElementById('pcarpKpiCost');
     const loadEl = document.getElementById('pcarpKpiLoad');
+    const balEl = document.getElementById('pcarpKpiBalance');
+    const peakEl = document.getElementById('pcarpKpiPeakTrucks');
     const avgEl = document.getElementById('pcarpKpiDailyAvg');
 
-    if (kmEl) kmEl.innerText = `${(data.weekly_total_km || 0).toFixed(1)} km`;
-    if (costEl) costEl.innerText = `${(data.weekly_total_cost || 0).toFixed(2)} €`;
-    if (loadEl) loadEl.innerText = `${((data.weekly_total_demand || 0)).toLocaleString('it-IT')} kg`;
-    if (avgEl) avgEl.innerText = `${((data.weekly_total_cost || 0) / 6).toFixed(2)} €/giorno`;
+    const totKm = data.weekly_total_km ?? ws.total_km ?? 0;
+    const totCost = data.weekly_total_cost ?? ws.total_cost ?? 0;
+    const totKg = data.weekly_total_demand ?? ws.total_demand_kg ?? 0;
+    const totM3 = data.weekly_total_volume_m3 ?? ws.total_volume_m3 ?? 0;
 
+    if (kmEl) kmEl.innerText = `${Number(totKm).toFixed(1)} km`;
+    if (costEl) costEl.innerText = `${Number(totCost).toFixed(2)} €`;
+    if (loadEl) loadEl.innerText = `${Math.round(totKg).toLocaleString('it-IT')} kg (${Number(totM3).toFixed(0)} m³)`;
+    if (balEl) balEl.innerText = `${(ws.weekly_balance_index_pct ?? 100).toFixed(1)}%`;
+    if (peakEl) {
+      const pMax = ws.peak_vehicles_needed ?? 0;
+      const pMin = ws.min_vehicles_needed ?? 0;
+      peakEl.innerText = (pMax === pMin) ? `${pMax} mezzi/g` : `${pMin}–${pMax} mezzi/g`;
+    }
+    if (avgEl) avgEl.innerText = `${(Number(totCost) / 6).toFixed(2)} €/g`;
+
+    renderPcarpWeeklyBalance(data);
     renderPcarpReport(data);
-    drawPcarpCanvas('pcarpCanvas', State.pcarpConfig, data);
-    showToast(`✅ Calendario PCARP calcolato con successo! Costo settimanale: ${(data.weekly_total_cost || 0).toFixed(2)} €`);
+    renderPcarpLeafletMap(State.pcarpConfig, data, false);
+
+    showToast(autoBalance
+      ? `⚖️ Giorni ottimizzati via MILP (Equità ${(ws.weekly_balance_index_pct ?? 100).toFixed(1)}%) e percorsi stradali tracciati!`
+      : `✅ Percorsi compattatori PCARP calcolati! Costo settimanale: ${Number(totCost).toFixed(2)} €`);
   } catch (err) {
     alert('Errore risoluzione PCARP: ' + err.message);
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.innerText = '⚡ Risolvi Calendario Settimanale PCARP';
+      btn.innerText = '⚡ Risolvi Percorsi PCARP';
     }
+    if (btnBal) btnBal.disabled = false;
   }
 }
 
@@ -6965,17 +7462,98 @@ async function resetPcarp() {
   if (!confirm('Ripristinare lo scenario predefinito per la raccolta settimanale PCARP?')) return;
   try {
     const res = await fetch('/api/pcarp/reset', { method: 'POST' });
-    const data = await res.json();
-    State.pcarpConfig = data;
+    const raw = await res.json();
+    State.pcarpConfig = (raw && raw.config && Array.isArray(raw.config.streets)) ? raw.config : raw;
+    ensurePcarpConfigReady();
     State.pcarpResult = null;
     State.pcarpSelectedDay = 'ALL';
+    const balBox = document.getElementById('pcarpWeeklyBalanceBox');
+    const repBox = document.getElementById('pcarpReportList');
+    if (balBox) balBox.innerHTML = '';
+    if (repBox) repBox.innerHTML = '';
     filterPcarpDay('ALL');
     renderPcarpTables();
-    drawPcarpCanvas('pcarpCanvas', State.pcarpConfig, null);
-    showToast('Scenario PCARP ripristinato ai valori di fabbrica!');
+    renderPcarpLeafletMap(State.pcarpConfig, null, true);
+    showToast('🔄 Scenario PCARP ripristinato ai valori predefiniti!');
   } catch (e) {
     alert('Errore reset PCARP: ' + e.message);
   }
+}
+
+function renderPcarpWeeklyBalance(data) {
+  const box = document.getElementById('pcarpWeeklyBalanceBox');
+  if (!box) return;
+  const daily = (data && data.daily_solutions) || {};
+  const days = PCARP_DAYS.filter(d => daily[d]);
+  if (days.length === 0) {
+    box.innerHTML = '';
+    return;
+  }
+
+  const maxCost = Math.max(1, ...days.map(d => daily[d].cost || 0));
+  let rowsHtml = '';
+
+  days.forEach(d => {
+    const ds = daily[d];
+    const isSel = (State.pcarpSelectedDay === d);
+    const barPct = Math.min(100, Math.round(((ds.cost || 0) / maxCost) * 100));
+    const isVolBound = (ds.binding_constraint || '').includes('VOLUME');
+    const bindBadge = ds.streets_count === 0
+      ? '<span style="color:#64748b;">Riposo</span>'
+      : (isVolBound
+          ? '<span style="color:#fbbf24;font-weight:700;">📦 VOLUME (m³)</span>'
+          : '<span style="color:#34d399;font-weight:700;">⚖️ PESO (kg)</span>');
+
+    const durH = ((ds.max_shift_duration_min || 0) / 60.0).toFixed(1);
+    const rowBg = isSel ? 'background: rgba(56, 189, 248, 0.16);' : '';
+
+    rowsHtml += `
+      <tr onclick="filterPcarpDay('${d}')" style="cursor: pointer; ${rowBg}" title="Clicca per filtrare la mappa sui giri di ${d}">
+        <td style="font-weight: 700; white-space: nowrap;">
+          <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${ds.fraction_color || '#38bdf8'};margin-right:5px;"></span>${PCARP_DAY_SHORT[d]}
+          <span style="font-size:10.5px;color:var(--text-muted);font-weight:400;">${ds.fraction_short || ds.fraction || ''}</span>
+        </td>
+        <td style="text-align: center; font-weight: 700;">${ds.active_vehicles_count || 0}<span style="font-size:10.5px;color:var(--text-muted);"> (${ds.total_trips_count || 0}g)</span></td>
+        <td style="text-align: right;">${Math.round(ds.total_demand_kg || 0).toLocaleString('it-IT')} kg</td>
+        <td style="text-align: right; color: #38bdf8; font-weight: 600;">${Number(ds.total_volume_m3 || 0).toFixed(1)} m³</td>
+        <td style="font-size: 11px;">${bindBadge}</td>
+        <td style="text-align: right;">${Number(ds.total_km || 0).toFixed(1)} km <span style="font-size:10.5px;color:var(--text-muted);">(${durH}h)</span></td>
+        <td style="width: 95px;">
+          <div style="display:flex;align-items:center;gap:5px;justify-content:flex-end;">
+            <b style="color:#34d399;font-size:11.5px;">${Number(ds.cost || 0).toFixed(0)}€</b>
+            <div style="width:38px;height:6px;background:#1e293b;border-radius:3px;overflow:hidden;">
+              <div style="width:${barPct}%;height:100%;background:${ds.fraction_color || '#38bdf8'};"></div>
+            </div>
+          </div>
+        </td>
+      </tr>
+    `;
+  });
+
+  box.innerHTML = `
+    <div style="background: #090f1d; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+        <span style="font-size: 12.5px; font-weight: 700; color: #38bdf8;">📊 Quadro Sinottico Bilanciamento Lunedì–Sabato (clicca un giorno per vedere i giri)</span>
+        ${State.pcarpSelectedDay !== 'ALL' ? `<button type="button" class="btn btn-secondary btn-sm" style="padding:1px 7px;font-size:10.5px;" onclick="filterPcarpDay('ALL')">Mostra Tutti</button>` : ''}
+      </div>
+      <div class="table-responsive">
+        <table class="opt-table" style="font-size: 11.5px; margin: 0;">
+          <thead>
+            <tr>
+              <th>Giorno &amp; Frazione</th>
+              <th style="text-align:center;">Mezzi (Giri)</th>
+              <th style="text-align:right;">Peso</th>
+              <th style="text-align:right;">Volume</th>
+              <th>Vincolo Critico</th>
+              <th style="text-align:right;">Km (Turno)</th>
+              <th style="text-align:right;">Costo</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
 }
 
 function renderPcarpReport(data) {
@@ -6983,13 +7561,13 @@ function renderPcarpReport(data) {
   if (!container) return;
   container.innerHTML = '';
 
-  const dailySolutions = data.daily_solutions || {};
+  const dailySolutions = (data && data.daily_solutions) || {};
   const daysToShow = (State.pcarpSelectedDay && State.pcarpSelectedDay !== 'ALL')
     ? [State.pcarpSelectedDay]
-    : Object.keys(dailySolutions);
+    : PCARP_DAYS.filter(d => dailySolutions[d]);
 
   if (daysToShow.length === 0) {
-    container.innerHTML = '<div style="color:var(--text-muted); font-size:12.5px;">Nessuna soluzione disponibile. Premi "⚡ Risolvi".</div>';
+    container.innerHTML = '<div style="color:var(--text-muted); font-size:12.5px;">Nessuna soluzione disponibile. Premi "⚡ Risolvi Percorsi PCARP".</div>';
     return;
   }
 
@@ -7001,63 +7579,385 @@ function renderPcarpReport(data) {
     dayCard.style.cssText = 'background: #090f1d; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 12px;';
 
     let dayVehiclesHtml = '';
-    const vehiclesObj = daySol.vehicles || {};
-    const vehEntries = Object.entries(vehiclesObj);
+    const vehEntries = Object.entries(daySol.vehicles || {}).filter(([, v]) => v.used && (v.streets_served || []).length > 0);
 
     if (vehEntries.length === 0) {
-      dayVehiclesHtml = '<div style="color: var(--text-muted); font-size: 12px; margin-top: 4px;">Nessun servizio programmato per questo giorno (riposo).</div>';
+      dayVehiclesHtml = '<div style="color: var(--text-muted); font-size: 12px; margin-top: 6px;">Nessuna raccolta programmata per questo giorno.</div>';
     } else {
       vehEntries.forEach(([vName, vInfo]) => {
-        if (!vInfo.used || !vInfo.streets_served || vInfo.streets_served.length === 0) return;
+        const wtSat = Number(vInfo.saturation_pct || 0);
+        const volSat = Number(vInfo.volume_saturation_pct || 0);
+        const isVol = (vInfo.binding_constraint || '').includes('VOLUME');
+        const tripsBadge = (vInfo.trips_count && vInfo.trips_count > 1)
+          ? `<span style="background:rgba(245,158,11,0.2);color:#fbbf24;padding:1px 6px;border-radius:4px;font-size:10.5px;margin-left:6px;">🔄 ${vInfo.trips_count} giri (con scarico)</span>`
+          : `<span style="background:rgba(16,185,129,0.15);color:#34d399;padding:1px 6px;border-radius:4px;font-size:10.5px;margin-left:6px;">1 giro</span>`;
+
+        const durMin = Math.round(vInfo.shift_duration_min || 0);
+        const shiftBadge = vInfo.is_shift_compliant === false
+          ? `<span style="color:#f87171;font-weight:700;">⚠️ ${durMin} min (extra-turno)</span>`
+          : `<span style="color:#34d399;">⏱️ ${durMin} min</span>`;
 
         let streetsHtml = '';
-        vInfo.streets_served.forEach((st, sIdx) => {
+        (vInfo.streets_served || []).forEach((st, sIdx) => {
+          const tripTag = (vInfo.trips_count > 1 && st.trip) ? `<span style="color:#fbbf24;font-size:10px;">[${st.trip}°g]</span> ` : '';
           streetsHtml += `
-            <div style="font-size: 11.5px; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between;">
-              <span><b style="color: #38bdf8;">${sIdx + 1}.</b> ${st.name}</span>
-              <span style="color: var(--text-secondary);">${st.demand_kg} kg | ${st.length_km} km</span>
+            <div style="font-size: 11.5px; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; gap: 8px;">
+              <span><b style="color: #38bdf8;">${sIdx + 1}.</b> ${tripTag}${st.name}</span>
+              <span style="color: var(--text-secondary); white-space: nowrap;">${Math.round(st.demand_kg)} kg · ${st.volume_m3 ?? ''} m³ · ${st.length_km} km</span>
             </div>
           `;
         });
 
         dayVehiclesHtml += `
-          <div style="background: rgba(15,23,42,0.6); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 8px 10px; margin-top: 8px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-              <span style="font-weight: 700; color: #34d399; font-size: 13px;">🚛 ${vName}</span>
-              <span style="font-size: 12px; color: #f59e0b; font-weight: 600;">Carico: ${vInfo.total_load} / ${vInfo.capacity} kg (${vInfo.saturation_pct}%)</span>
+          <div style="background: rgba(15,23,42,0.65); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 9px 11px; margin-top: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
+              <span style="font-weight: 700; color: #e2e8f0; font-size: 13px;">🚛 ${vName}${tripsBadge}</span>
+              <span style="font-size: 11.5px; font-weight: 700; color: ${isVol ? '#fbbf24' : '#34d399'};">
+                Vincolo: ${vInfo.binding_constraint || 'PESO (kg)'}
+              </span>
             </div>
-            <div style="display: flex; gap: 12px; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
-              <span>Tratte servite: <b>${vInfo.streets_served.length}</b></span>
-              <span>Km percorsi: <b>${vInfo.total_km} km</b></span>
-              <span>Costo turno: <b style="color: #34d399;">${vInfo.cost} €</b></span>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; font-size: 11px;">
+              <div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:2px;">
+                  <span>⚖️ Peso: <b>${Math.round(vInfo.total_load)} kg</b> / ${vInfo.capacity} kg</span>
+                  <b>${wtSat}%</b>
+                </div>
+                <div style="height:5px;background:#1e293b;border-radius:3px;overflow:hidden;">
+                  <div style="width:${Math.min(100, wtSat)}%;height:100%;background:#10b981;"></div>
+                </div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:2px;">
+                  <span>📦 Volume: <b>${vInfo.total_volume_m3 ?? '--'} m³</b> / ${vInfo.volume_capacity_m3 ?? 16} m³</span>
+                  <b style="color:#38bdf8;">${volSat}%</b>
+                </div>
+                <div style="height:5px;background:#1e293b;border-radius:3px;overflow:hidden;">
+                  <div style="width:${Math.min(100, volSat)}%;height:100%;background:${volSat > 92 ? '#f59e0b' : '#38bdf8'};"></div>
+                </div>
+              </div>
             </div>
-            <div style="background: rgba(0,0,0,0.25); border-radius: 4px; padding: 4px 6px;">
-              ${streetsHtml}
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px;">
+              <span>Vie servite: <b>${vInfo.streets_served.length}</b></span>
+              <span>Km totali: <b>${vInfo.total_km} km</b> (raccolta ${vInfo.service_km ?? '--'} + transito ${vInfo.deadhead_km ?? '--'})</span>
+              <span>Turno: ${shiftBadge}</span>
+              <span>Costo: <b style="color: #34d399;">${vInfo.cost} €</b></span>
             </div>
+            <details ${daysToShow.length === 1 || vInfo.streets_served.length <= 8 ? 'open' : ''} style="background: rgba(0,0,0,0.25); border-radius: 4px; padding: 4px 6px;">
+              <summary style="cursor: pointer; font-size: 11.5px; color: #38bdf8; font-weight: 600; padding: 2px 0;">
+                Sequenza cronologica vie raccolte (${vInfo.streets_served.length} tappe)
+              </summary>
+              <div style="max-height: 190px; overflow-y: auto; margin-top: 4px;">
+                ${streetsHtml}
+              </div>
+            </details>
           </div>
         `;
       });
     }
 
+    const fColor = daySol.fraction_color || '#38bdf8';
     dayCard.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 6px;">
-        <span style="font-weight: 800; font-size: 14px; color: #38bdf8;">📅 ${dayName}</span>
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 6px;">
+        <span style="font-weight: 800; font-size: 14px; color: ${fColor};">
+          📅 ${dayName} &mdash; ${daySol.fraction || ''} <small style="color:var(--text-muted);font-weight:500;">(${daySol.density_kg_m3 || 250} kg/m³)</small>
+        </span>
         <span style="font-size: 12px; color: var(--text-secondary);">
-          ${daySol.streets_count} vie | <b>${daySol.total_demand_kg} kg</b> | <b>${daySol.total_km} km</b> | <b style="color: #34d399;">${daySol.cost} €</b>
+          ${daySol.streets_count} vie | <b>${Math.round(daySol.total_demand_kg)} kg</b> (<b>${daySol.total_volume_m3 ?? 0} m³</b>) | <b>${daySol.total_km} km</b> | <b style="color: #34d399;">${daySol.cost} €</b>
         </span>
       </div>
       ${dayVehiclesHtml}
     `;
-
     container.appendChild(dayCard);
   });
 }
 
+function renderPcarpLeafletMap(config, solution, refitBounds = false) {
+  const map = getOrCreateLeafletMap('pcarpMap');
+  if (!map || !config) return;
+
+  if (!map._pcarpClickBound) {
+    map._pcarpClickBound = true;
+    map.on('click', ev => {
+      if (State.pcarpMapAddMode) {
+        handlePcarpMapClickAddStreet(ev);
+      }
+    });
+  }
+
+  setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 60);
+
+  map._routeLayerGroup.clearLayers();
+  resetVehicleToggle(map);
+  const bounds = L.latLngBounds();
+
+  function addPt(lat, lon) {
+    if (typeof lat === 'number' && typeof lon === 'number' && !isNaN(lat) && !isNaN(lon)) {
+      bounds.extend([lat, lon]);
+    }
+  }
+
+  // 1. Marker Deposito Centrale + eventuale corridoio stradale OSRM
+  const depInfo = config.depot_info || {};
+  const depLat = parseFloat(depInfo.exact_lat ?? config.depot?.lat ?? 45.6652);
+  const depLon = parseFloat(depInfo.exact_lon ?? config.depot?.lon ?? 12.2385);
+  if (!isNaN(depLat) && !isNaN(depLon)) {
+    addPt(depLat, depLon);
+    const depIcon = createCustomMarkerIcon('🏭', '#dc2626', '#ffffff', 34);
+    L.marker([depLat, depLon], { icon: depIcon })
+      .bindPopup(`<b>🏭 ${config.depot?.name || 'Cantiere Deposito RSU'}</b><br>${config.depot?.address || depInfo.address || ''}<br><small>GPS: ${depLat.toFixed(5)}, ${depLon.toFixed(5)}</small>`)
+      .addTo(map._routeLayerGroup);
+  }
+
+  const corridor = depInfo.road_corridor_coords || [];
+  if (Array.isArray(corridor) && corridor.length >= 2) {
+    corridor.forEach(pt => addPt(pt[0], pt[1]));
+    L.polyline(corridor, { color: '#64748b', weight: 2.5, opacity: 0.55, dashArray: '5, 5' })
+      .bindTooltip('🛣️ Raccordo Stradale Cantiere Deposito ➔ Rete Comunale')
+      .addTo(map._routeLayerGroup);
+  }
+
+  // 2. Rete stradale di sfondo (con evidenziazione del giorno selezionato)
+  const selDay = State.pcarpSelectedDay || 'ALL';
+  const fracSched = config.fractions_schedule || PCARP_DEFAULT_FRACTIONS;
+  const nodeLookup = {};
+  (config.nodes || []).forEach(n => {
+    if (n && n.id !== undefined && !isNaN(parseFloat(n.lat)) && !isNaN(parseFloat(n.lon))) {
+      nodeLookup[n.id] = [parseFloat(n.lat), parseFloat(n.lon)];
+    }
+  });
+
+  (config.streets || []).forEach((s, idx) => {
+    let pts = null;
+    if (Array.isArray(s.geometry) && s.geometry.length >= 2) {
+      pts = s.geometry;
+    } else if (s.u !== undefined && s.v !== undefined && nodeLookup[s.u] && nodeLookup[s.v]) {
+      pts = [nodeLookup[s.u], nodeLookup[s.v]];
+    } else if (!isNaN(parseFloat(s.lat1)) && !isNaN(parseFloat(s.lon1)) && !isNaN(parseFloat(s.lat2)) && !isNaN(parseFloat(s.lon2))) {
+      pts = [[parseFloat(s.lat1), parseFloat(s.lon1)], [parseFloat(s.lat2), parseFloat(s.lon2)]];
+    }
+    if (!pts || pts.length < 2) return;
+    pts.forEach(p => addPt(p[0], p[1]));
+
+    const hasDemand = (parseFloat(s.demand_kg) || 0) > 0 && s.user_type !== 'transit';
+    const sDays = Array.isArray(s.days) ? s.days : [];
+    const activeToday = (selDay === 'ALL') ? (sDays.length > 0) : sDays.includes(selDay);
+
+    let baseColor = '#475569';
+    let weight = 2.0;
+    let opacity = 0.45;
+    let dash = '4, 5';
+
+    if (hasDemand) {
+      dash = null;
+      if (selDay !== 'ALL' && activeToday) {
+        baseColor = (fracSched[selDay] && fracSched[selDay].color) || '#38bdf8';
+        weight = 3.8;
+        opacity = solution ? 0.35 : 0.85;
+      } else if (selDay === 'ALL') {
+        baseColor = s.user_type === 'commercial' ? '#a855f7' : (s.user_type === 'res_high' ? '#f97316' : '#38bdf8');
+        weight = 3.0;
+        opacity = solution ? 0.28 : 0.72;
+      } else {
+        baseColor = '#334155';
+        weight = 1.8;
+        opacity = 0.20;
+      }
+    }
+
+    const bgPoly = L.polyline(pts, { color: baseColor, weight, opacity, dashArray: dash, lineCap: 'round' })
+      .addTo(map._routeLayerGroup);
+
+    if (hasDemand) {
+      const profLabel = (PCARP_PROFILE_DEFAULT_DAYS[s.user_type] && PCARP_PROFILE_DEFAULT_DAYS[s.user_type].label) || '🏠 Resid.';
+      bgPoly.bindTooltip(
+        `<b>🛣️ ${s.name}</b> (${profLabel})<br>Lunghezza: ${s.length_km || ((s.length_m || 500)/1000).toFixed(2)} km | Carico: <b>${Math.round(s.demand_kg)} kg</b><br>Giorni: <b>${sDays.join(', ') || 'Nessuno'}</b>`,
+        { sticky: true }
+      );
+    }
+  });
+
+  // 3. Tracciati Reali dei Compattatori Risolti (con distinzione SERVIZIO vs TRANSITO, Frecce e Tappe Numerate!)
+  if (solution && solution.daily_solutions) {
+    const palette = ['#2563eb', '#10b981', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#ef4444', '#14b8a6', '#f97316', '#6366f1'];
+    const daysToRender = (selDay && selDay !== 'ALL')
+      ? [selDay]
+      : PCARP_DAYS.filter(d => solution.daily_solutions[d]);
+
+    let colorCounter = 0;
+    const isSingleDayView = (daysToRender.length === 1);
+
+    // Contiamo quante tappe totali vengono disegnate per non appesantire DOM con centinaia di marker quando si guarda tutta la settimana
+    let totalServiceMoves = 0;
+    daysToRender.forEach(dName => {
+      const ds = solution.daily_solutions[dName];
+      Object.values((ds && ds.vehicles) || {}).forEach(vi => {
+        if (vi.used) totalServiceMoves += (vi.streets_served || []).length;
+      });
+    });
+    const showStepBadges = isSingleDayView ? (totalServiceMoves <= 160) : (totalServiceMoves <= 45);
+    const showArrows = totalServiceMoves <= 260;
+
+    daysToRender.forEach(dName => {
+      const daySol = solution.daily_solutions[dName];
+      if (!daySol || !daySol.vehicles) return;
+
+      Object.entries(daySol.vehicles).forEach(([vName, vInfo]) => {
+        if (!vInfo.used || !vInfo.streets_served || vInfo.streets_served.length === 0) return;
+
+        const vColor = palette[colorCounter % palette.length];
+        colorCounter++;
+        const groupLabel = isSingleDayView ? `${vName}` : `${vName} (${PCARP_DAY_SHORT[dName] || dName})`;
+        const vGroup = makeVehicleGroup(map, 'pcarpMap', groupLabel, vColor, map._routeLayerGroup);
+
+        const moves = Array.isArray(vInfo.movements) ? vInfo.movements : [];
+        if (moves.length > 0) {
+          let stepNum = 0;
+          moves.forEach(m => {
+            if (!Array.isArray(m.geometry) || m.geometry.length < 2) return;
+            const isServ = (m.type === 'SERVIZIO');
+            if (isServ) stepNum += 1;
+
+            const segPoly = L.polyline(m.geometry, {
+              color: isServ ? vColor : vColor,
+              weight: isServ ? 5.5 : 3.0,
+              opacity: isServ ? 0.95 : 0.65,
+              dashArray: isServ ? null : '7, 6',
+              lineCap: 'round',
+              lineJoin: 'round'
+            }).addTo(vGroup);
+
+            const tipHtml = isServ
+              ? `<b>🚛 ${vName} (${dName}) &mdash; Tappa #${stepNum}</b><br>🟢 Raccolta: <b>${m.street_name || ''}</b><br>Carico: <b>${m.demand_kg} kg</b> (${m.volume_m3 ?? '--'} m³) | ${m.length_km} km`
+              : `<b>🚛 ${vName} (${dName})</b><br>🟡 Transito stradale: ${m.street_name || ''} (${m.length_km} km)`;
+            segPoly.bindTooltip(tipHtml, { sticky: true });
+
+            if (showArrows && typeof L.polylineDecorator !== 'undefined' && (isServ || isSingleDayView)) {
+              try {
+                L.polylineDecorator(segPoly, {
+                  patterns: [{
+                    offset: '45%',
+                    repeat: isServ ? '85px' : '130px',
+                    symbol: L.Symbol.arrowHead({
+                      pixelSize: isServ ? 10 : 8,
+                      polygon: false,
+                      pathOptions: { stroke: true, weight: 2.3, color: vColor, opacity: isServ ? 0.95 : 0.7 }
+                    })
+                  }]
+                }).addTo(vGroup);
+              } catch (_) {}
+            }
+
+            if (isServ && showStepBadges) {
+              const midPt = m.geometry[Math.floor(m.geometry.length / 2)];
+              const badgeIcon = L.divIcon({
+                className: 'custom-step-marker',
+                html: `<div style="background:${vColor};color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.45);">${stepNum}</div>`,
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+              });
+              L.marker(midPt, { icon: badgeIcon }).bindTooltip(tipHtml).addTo(vGroup);
+            }
+          });
+        } else if (Array.isArray(vInfo.route_coords) && vInfo.route_coords.length >= 2) {
+          L.polyline(vInfo.route_coords, { color: vColor, weight: 5, opacity: 0.9 })
+            .bindTooltip(`<b>🚛 ${vName} (${dName})</b><br>Carico: ${vInfo.total_load} kg | Km: ${vInfo.total_km} km`)
+            .addTo(vGroup);
+        }
+      });
+    });
+  }
+
+  finalizeVehicleToggle(map, 'pcarpMap');
+
+  if (bounds.isValid() && (refitBounds || !map._pcarpHasFitted)) {
+    map._pcarpHasFitted = true;
+    map.fitBounds(bounds, { padding: [32, 32], maxZoom: 16 });
+  }
+}
+
 function drawPcarpCanvas(canvasId, config, solution) {
-  if (window.L && document.getElementById('pcarpMap')) {
-    renderLeafletRouteMap('pcarpMap', 'pcarp', config, solution);
+  renderPcarpLeafletMap(config || State.pcarpConfig, solution !== undefined ? solution : (State.pcarpResult || null), false);
+}
+
+function exportPcarpExcel() {
+  ensurePcarpConfigReady();
+  if (typeof XLSX === 'undefined') {
+    alert('Libreria Excel (SheetJS) non disponibile.');
     return;
   }
+  const wb = XLSX.utils.book_new();
+  const cfg = State.pcarpConfig;
+  const sol = State.pcarpResult;
+
+  // Foglio 1: Sintesi Settimanale Lun-Sab
+  if (sol && sol.daily_solutions) {
+    const summaryRows = PCARP_DAYS.map(d => {
+      const ds = sol.daily_solutions[d] || {};
+      return {
+        'Giorno': d,
+        'Frazione Differenziata': ds.fraction || '',
+        'Densità (kg/m³)': ds.density_kg_m3 || '',
+        'Vie Servite': ds.streets_count || 0,
+        'Mezzi Attivi': ds.active_vehicles_count || 0,
+        'Giri Totali': ds.total_trips_count || 0,
+        'Peso Raccolto (kg)': ds.total_demand_kg || 0,
+        'Volume Raccolto (m³)': ds.total_volume_m3 || 0,
+        'Vincolo Critico': ds.binding_constraint || '',
+        'Km Raccolta': ds.service_km || 0,
+        'Km Transito a Vuoto': ds.deadhead_km || 0,
+        'Km Totali': ds.total_km || 0,
+        'Durata Max Turno (min)': ds.max_shift_duration_min || 0,
+        'Costo Giornaliero (€)': ds.cost || 0
+      };
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'Bilanciamento_Lun_Sab');
+  }
+
+  // Foglio 2: Stradario & Calendario
+  const streetRows = (cfg.streets || [])
+    .filter(s => (parseFloat(s.demand_kg) || 0) > 0 && s.user_type !== 'transit')
+    .map(s => ({
+      'ID': s.id,
+      'Via / Tratta': s.name,
+      'Profilo Utenza': s.user_type || 'res_std',
+      'Frequenza (gg/sett.)': s.freq_per_week || (s.days || []).length,
+      'Giorni Programmati': (s.days || []).join(', '),
+      'Lunghezza (km)': s.length_km || '',
+      'Rifiuti per Passaggio (kg)': s.demand_kg || 0
+    }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(streetRows), 'Calendario_Stradario');
+
+  // Foglio 3: Fogli di Marcia Compattatori
+  if (sol && sol.daily_solutions) {
+    const routeRows = [];
+    PCARP_DAYS.forEach(d => {
+      const ds = sol.daily_solutions[d];
+      if (!ds || !ds.vehicles) return;
+      Object.entries(ds.vehicles).forEach(([vName, vi]) => {
+        if (!vi.used) return;
+        (vi.streets_served || []).forEach((st, idx) => {
+          routeRows.push({
+            'Giorno': d,
+            'Frazione': ds.fraction || '',
+            'Compattatore': vName,
+            'Giro N°': st.trip || 1,
+            'Ordine Tappa': idx + 1,
+            'Via Raccolta': st.name,
+            'Peso (kg)': st.demand_kg,
+            'Volume (m³)': st.volume_m3 || '',
+            'Km Tratta': st.length_km
+          });
+        });
+      });
+    });
+    if (routeRows.length > 0) {
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(routeRows), 'Fogli_Marcia_Mezzi');
+    }
+  }
+
+  const placeSlug = String(cfg.place_name || 'Comune').replace(/[^a-zA-Z0-9]+/g, '_');
+  XLSX.writeFile(wb, `OR_Route_PCARP_${placeSlug}.xlsx`);
+  showToast('📊 Calendario Settimanale PCARP esportato in Excel (.xlsx)!');
 }
 
 // ==========================================

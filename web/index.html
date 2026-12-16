@@ -2696,20 +2696,35 @@
           <div class="card-title">
             <span class="icon">📅</span>
             <span>Modello PCARP &mdash; Periodic Capacitated Arc Routing Problem</span>
+            <span id="pcarpPlaceBadge" class="code-tag" style="font-size: 11px; color: #34d399; margin-left: 6px;">📍 Treviso Centro</span>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="btn btn-secondary btn-sm" onclick="addPcarpStreetRow()">+ Aggiungi Via / Frequenza</button>
-            <button class="btn btn-secondary btn-sm" onclick="addPcarpVehicleRow()">+ Aggiungi Veicolo</button>
-            <button class="btn btn-secondary btn-sm" onclick="resetPcarp()">🔄 Ripristina Default</button>
-            <button id="btnSolvePcarp" class="btn btn-primary btn-sm" style="font-weight: 800; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solvePcarp()">⚡ Risolvi Calendario Settimanale PCARP</button>
+            <button type="button" class="btn btn-secondary btn-sm" style="border-color: #38bdf8; color: #38bdf8; font-weight: 700;" onclick="openImportModal('pcarp')" title="Scarica lo stradario reale di uno o più Comuni da OpenStreetMap">
+              🌍 Importa Comune (OpenStreetMap)
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="syncPcarpFromCarp()" title="Importa istantaneamente nel PCARP il Comune già caricato nella scheda CARP">
+              🔄 Usa Rete CARP
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportPcarpExcel()" title="Esporta Calendario Settimanale e Fogli di Marcia in Excel (.xlsx)">
+              📊 Esporta Excel
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetPcarp()">🔄 Default</button>
+            <button type="button" id="btnAutoBalancePcarp" class="btn btn-secondary btn-sm" style="border-color: #10b981; color: #34d399; font-weight: 700;" onclick="solvePcarp(true)" title="Ottimizza automaticamente tramite MILP i giorni di raccolta delle vie per livellare i camion tra Lunedì e Sabato">
+              ⚖️ Ottimizza Giorni &amp; Bilancia (MILP)
+            </button>
+            <button type="button" id="btnSolvePcarp" class="btn btn-primary btn-sm" style="font-weight: 800; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solvePcarp(false)">
+              ⚡ Risolvi Percorsi PCARP
+            </button>
           </div>
         </div>
 
         <div class="info-banner">
           <span style="font-size: 20px;">💡</span>
           <div>
-            <b>A chi serve:</b> Aziende municipalizzate ed operatori ambientali che gestiscono la <b>raccolta differenziata porta a porta su base settimanale (Lunedì &mdash; Sabato)</b>.
-            <b>Funzionamento:</b> Ottimizza i percorsi per ciascun giorno della settimana in base alle frazioni (Organico a giorni alterni, Carta, Plastica, Secco indifferenziato, Vetro). Bilancia i carichi di lavoro giornalieri sui compattatori evitando sovraccarichi di flotta.
+            <b>Come funziona rispetto al CARP:</b> Mentre il <b>CARP</b> ottimizza un singolo turno giornaliero, il <b>PCARP</b> pianifica l'<b>intera settimana della raccolta differenziata (Lunedì &mdash; Sabato)</b> su rete stradale reale OpenStreetMap:
+            1) assegna le frequenze per profilo utenza (<i>Commerciale 3gg, Alta Densità 3gg, Residenziale 2gg, Periferico 1g</i>) e <b>bilancia via MILP i giorni</b> per evitare picchi di flotta;
+            2) verifica il <b>doppio vincolo Peso (kg) + Volume (m³)</b> per frazione (es. <i>Plastica 115 kg/m³</i> satura in volume, <i>Umido 450 kg/m³</i> satura in peso);
+            3) calcola i <b>percorsi stradali reali (Dijkstra + 2-Opt + DP)</b> di ciascun compattatore con frecce direzionali e tappe numerate.
           </div>
         </div>
 
@@ -2717,42 +2732,52 @@
         <div class="carp-workflow-bar">
           <div>
             <div class="carp-workflow-title">
-              🧭 Percorso Guidato Ottimizzazione PCARP:
+              🧭 Percorso Guidato Ottimizzazione Settimanale PCARP:
             </div>
             <div class="carp-stepper-pills">
-              <span class="carp-step-pill" onclick="document.getElementById('pcarpStep1Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 1: Flotta Compattatori">
-                <span class="step-num">1</span> Flotta Compattatori
+              <span class="carp-step-pill" onclick="openImportModal('pcarp')" title="Importa un Comune reale da OpenStreetMap">
+                <span class="step-num">0</span> Comune OSM
               </span>
               <span class="carp-step-arrow">➔</span>
-              <span class="carp-step-pill" onclick="document.getElementById('pcarpStep2Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 2: Stradario & Calendario">
-                <span class="step-num">2</span> Stradario &amp; Calendario
+              <span class="carp-step-pill" onclick="document.getElementById('pcarpStep1Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 1: Flotta Compattatori (Peso & Volume)">
+                <span class="step-num">1</span> Flotta (kg &amp; m³)
               </span>
               <span class="carp-step-arrow">➔</span>
-              <span class="carp-step-pill" onclick="document.getElementById('pcarpStep3Box')?.scrollIntoView({behavior:'smooth', block:'start'})" title="Vai al Passo 3: Mappa & Bilanciamento">
+              <span class="carp-step-pill" onclick="document.getElementById('pcarpStep2Box')?.scrollIntoView({behavior:'smooth', block:'center'})" title="Vai al Passo 2: Stradario, Profili Utenza & Calendario">
+                <span class="step-num">2</span> Stradario &amp; Frequenze
+              </span>
+              <span class="carp-step-arrow">➔</span>
+              <span class="carp-step-pill" onclick="document.getElementById('pcarpStep3Box')?.scrollIntoView({behavior:'smooth', block:'start'})" title="Vai al Passo 3: Mappa GIS & Bilanciamento Lun-Sab">
                 <span class="step-num">3</span> Mappa &amp; Bilanciamento
               </span>
             </div>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; padding: 7px 12px; font-weight: 600;" onclick="resetPcarp()">
-              🔄 Reset Default
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; padding: 7px 12px; font-weight: 600;" onclick="autoProfilePcarpStreets()" title="Ricalcola automaticamente profili Residenziale/Commerciale e frequenze settimanali">
+              🏷️ Auto-Profili Utenze
             </button>
-            <button type="button" class="btn btn-primary btn-sm" style="font-weight: 800; font-size: 13px; padding: 8px 16px; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solvePcarp()">
+            <button type="button" class="btn btn-primary btn-sm" style="font-weight: 800; font-size: 13px; padding: 8px 16px; box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);" onclick="solvePcarp(false)">
               ⚡ Risolvi Calendario PCARP
             </button>
           </div>
         </div>
 
-        <!-- Selettore / Filtro Giorno PCARP -->
-        <div style="background: rgba(15,23,42,0.85); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <span style="font-weight: 700; font-size: 13px; color: #38bdf8;">Visualizza Giorno:</span>
-          <button class="btn btn-sm btn-secondary pcarp-day-btn active" id="btnDayPcarp_ALL" onclick="filterPcarpDay('ALL')">🌐 Tutti i Giorni (Sintesi Settimanale)</button>
-          <button class="btn btn-sm btn-secondary pcarp-day-btn" id="btnDayPcarp_Lunedì" onclick="filterPcarpDay('Lunedì')">🟢 Lunedì (Umido)</button>
-          <button class="btn btn-sm btn-secondary pcarp-day-btn" id="btnDayPcarp_Martedì" onclick="filterPcarpDay('Martedì')">🔵 Martedì (Carta)</button>
-          <button class="btn btn-sm btn-secondary pcarp-day-btn" id="btnDayPcarp_Mercoledì" onclick="filterPcarpDay('Mercoledì')">🟡 Mercoledì (Plastica)</button>
-          <button class="btn btn-sm btn-secondary pcarp-day-btn" id="btnDayPcarp_Giovedì" onclick="filterPcarpDay('Giovedì')">🟢 Giovedì (Umido)</button>
-          <button class="btn btn-sm btn-secondary pcarp-day-btn" id="btnDayPcarp_Venerdì" onclick="filterPcarpDay('Venerdì')">🟣 Venerdì (Secco)</button>
-          <button class="btn btn-sm btn-secondary pcarp-day-btn" id="btnDayPcarp_Sabato" onclick="filterPcarpDay('Sabato')">🔷 Sabato (Vetro)</button>
+        <!-- Selettore / Filtro Giorno PCARP + Densità Frazioni -->
+        <div style="background: rgba(15,23,42,0.85); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+            <span style="font-weight: 700; font-size: 13px; color: #38bdf8;">Visualizza Giorno sulla Mappa:</span>
+            <button type="button" class="btn btn-sm btn-secondary pcarp-day-btn active" id="btnDayPcarp_ALL" onclick="filterPcarpDay('ALL')">🌐 Settimana Completa</button>
+            <button type="button" class="btn btn-sm btn-secondary pcarp-day-btn" id="btnDayPcarp_Lunedì" onclick="filterPcarpDay('Lunedì')">🟢 Lun (Umido · 450 kg/m³)</button>
+            <button type="button" class="btn btn-sm btn-secondary pcarp-day-btn" id="btnDayPcarp_Martedì" onclick="filterPcarpDay('Martedì')">🔵 Mar (Carta · 210 kg/m³)</button>
+            <button type="button" class="btn btn-sm btn-secondary pcarp-day-btn" id="btnDayPcarp_Mercoledì" onclick="filterPcarpDay('Mercoledì')">🟡 Mer (Plastica · 115 kg/m³)</button>
+            <button type="button" class="btn btn-sm btn-secondary pcarp-day-btn" id="btnDayPcarp_Giovedì" onclick="filterPcarpDay('Giovedì')">🟢 Gio (Umido · 450 kg/m³)</button>
+            <button type="button" class="btn btn-sm btn-secondary pcarp-day-btn" id="btnDayPcarp_Venerdì" onclick="filterPcarpDay('Venerdì')">🟣 Ven (Secco · 250 kg/m³)</button>
+            <button type="button" class="btn btn-sm btn-secondary pcarp-day-btn" id="btnDayPcarp_Sabato" onclick="filterPcarpDay('Sabato')">🔷 Sab (Vetro · 580 kg/m³)</button>
+          </div>
+          <div style="font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <span>⚖️ <b>Doppio Vincolo Attivo:</b> ogni compattatore rispetta sia la <b>Portata Massima (kg)</b> sia la <b>Capienza Cassone (m³)</b> calcolata sul peso specifico della frazione del giorno.</span>
+            <span id="pcarpStreetsCountSummary" style="color: #94a3b8; font-weight: 600;"></span>
+          </div>
         </div>
 
         <div class="grid-2col">
@@ -2760,24 +2785,25 @@
           <div>
             <!-- PASSO 1: Tabella Flotta Compattatori PCARP -->
             <div id="pcarpStep1Box" style="margin-bottom: 16px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <span class="carp-step-badge">PASSO 1</span>
-                  <span class="carp-step-title">Flotta Compattatori Settimanali &amp; Portate</span>
+                  <span class="carp-step-title">Flotta Compattatori (Portata kg &amp; Volume m³)</span>
                 </div>
-                <button class="btn btn-secondary btn-sm" onclick="addPcarpVehicleRow()" style="font-size: 11.5px; padding: 4px 10px;">
+                <button type="button" id="btnPcarpAddVehicle" class="btn btn-secondary btn-sm" onclick="addPcarpVehicleRow()" style="font-size: 11.5px; padding: 4px 10px; border-color: #38bdf8; color: #38bdf8;">
                   + Aggiungi Veicolo
                 </button>
               </div>
-              <div class="table-responsive" style="max-height: 220px; overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 8px;">
+              <div id="pcarpVehiclesTableWrap" class="table-responsive" style="max-height: 230px; overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 8px;">
                 <table class="opt-table">
                   <thead>
                     <tr>
                       <th>Compattatore</th>
-                      <th style="width: 85px;">Portata (kg)</th>
-                      <th style="width: 85px;">Fisso (€)</th>
-                      <th style="width: 85px;">Costo (€/km)</th>
-                      <th style="width: 38px;"></th>
+                      <th style="width: 82px;">Portata (kg)</th>
+                      <th style="width: 76px;">Vol. (m³)</th>
+                      <th style="width: 74px;">Fisso (€)</th>
+                      <th style="width: 74px;">€/km</th>
+                      <th style="width: 36px;"></th>
                     </tr>
                   </thead>
                   <tbody id="pcarpVehiclesBody"></tbody>
@@ -2787,24 +2813,31 @@
 
             <!-- PASSO 2: Tabella Stradario & Calendario Giorni PCARP -->
             <div id="pcarpStep2Box" style="margin-bottom: 12px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <span class="carp-step-badge">PASSO 2</span>
-                  <span class="carp-step-title">Stradario &amp; Giorni di Raccolta (Frazioni Differenziata)</span>
+                  <span class="carp-step-title">Stradario, Profili Utenza &amp; Giorni</span>
                 </div>
-                <button class="btn btn-secondary btn-sm" onclick="addPcarpStreetRow()" style="font-size: 11.5px; padding: 4px 10px;">
-                  + Aggiungi Via
-                </button>
+                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                  <input type="text" id="pcarpStreetSearch" class="cell-inp" placeholder="🔍 Filtra via..." oninput="renderPcarpTables()" style="width: 130px; font-size: 11.5px; padding: 3px 8px;">
+                  <button type="button" id="btnPcarpMapDrawStreet" class="btn btn-secondary btn-sm" onclick="togglePcarpMapAddStreetMode()" style="font-size: 11.5px; padding: 4px 9px;" title="Clicca 2 punti sulla mappa per disegnare una nuova via">
+                    📍 Disegna su Mappa
+                  </button>
+                  <button type="button" id="btnPcarpAddStreet" class="btn btn-secondary btn-sm" onclick="addPcarpStreetRow()" style="font-size: 11.5px; padding: 4px 10px; border-color: #34d399; color: #34d399;">
+                    + Aggiungi Via
+                  </button>
+                </div>
               </div>
-              <div class="table-responsive" style="max-height: 320px; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
+              <div id="pcarpStreetsTableWrap" class="table-responsive" style="max-height: 410px; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
                 <table class="opt-table">
                   <thead>
                     <tr>
-                      <th>Nome Via / Tratta</th>
-                      <th style="width: 70px;">Km</th>
-                      <th style="width: 75px;">Rifiuti (kg)</th>
-                      <th style="min-width: 140px;">Giorni di Raccolta</th>
-                      <th style="width: 38px;"></th>
+                      <th>Via / Tratta</th>
+                      <th style="width: 122px;">Profilo &amp; Freq.</th>
+                      <th style="width: 60px;">Km</th>
+                      <th style="width: 68px;">Kg</th>
+                      <th style="min-width: 158px;">Giorni di Raccolta</th>
+                      <th style="width: 34px;"></th>
                     </tr>
                   </thead>
                   <tbody id="pcarpStreetsBody"></tbody>
@@ -2813,45 +2846,67 @@
             </div>
           </div>
 
-          <!-- Colonna Destra: Mappa e Riepilogo KPI Settimanale -->
+          <!-- Colonna Destra: Mappa GIS Reale, Bilanciamento Lun-Sab e Giri Mezzi -->
           <div id="pcarpStep3Box">
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
-              <span class="carp-step-badge">PASSO 3</span>
-              <span class="carp-step-title">Dashboard Risultati, Mappa Itinerari &amp; Bilanciamento Settimanale</span>
-            </div>
-            <div class="map-card" style="margin-bottom: 14px;">
-              <div class="map-header">
-                <span style="font-weight: 700; font-size: 13.5px; color: #38bdf8;">🗺️ Mappa Itinerari Calendario Differenziata (GIS)</span>
-                <span class="badge-free" id="pcarpMapBadge">Visualizzazione: Settimana Completa</span>
-              </div>
-              <div id="pcarpMap" style="height: 380px; width: 100%; border-radius: 0 0 8px 8px; background: #0f172a; position: relative;">
-                <canvas id="pcarpCanvas" style="width: 100%; height: 100%; display: block;"></canvas>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="carp-step-badge">PASSO 3</span>
+                <span class="carp-step-title">Mappa Percorsi Stradali &amp; Bilanciamento Lun–Sab</span>
               </div>
             </div>
 
-            <!-- KPI Box Settimanale PCARP -->
-            <div class="kpi-row" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 12px;">
-              <div class="kpi-card" style="padding: 10px 12px;">
-                <div class="kpi-label">Km Settimanali</div>
-                <div class="kpi-val" id="pcarpKpiKm" style="font-size: 18px;">-- km</div>
+            <div class="map-card" style="margin-bottom: 12px;">
+              <div class="map-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                <span style="font-weight: 700; font-size: 13.5px; color: #38bdf8;">🗺️ Mappa Interattiva Percorsi Compattatori (GIS)</span>
+                <span class="badge-free" id="pcarpMapBadge">Visualizzazione: Settimana Completa</span>
               </div>
-              <div class="kpi-card" style="padding: 10px 12px;">
-                <div class="kpi-label">Costo Settimana</div>
-                <div class="kpi-val green" id="pcarpKpiCost" style="font-size: 18px;">-- €</div>
+              <div id="pcarpMapActionBar" style="display: none; background: rgba(56, 189, 248, 0.16); border-bottom: 1px solid #38bdf8; padding: 6px 12px; font-size: 12px; color: #e0f2fe; justify-content: space-between; align-items: center;">
+                <span id="pcarpMapActionMsg">📍 Clicca sulla mappa il punto di INIZIO della nuova via...</span>
+                <button type="button" class="btn btn-secondary btn-sm" style="padding: 2px 8px; font-size: 11px;" onclick="cancelPcarpMapAddMode()">Annulla</button>
               </div>
-              <div class="kpi-card" style="padding: 10px 12px;">
-                <div class="kpi-label">Rifiuti Raccolti</div>
-                <div class="kpi-val amber" id="pcarpKpiLoad" style="font-size: 18px;">-- kg</div>
-              </div>
-              <div class="kpi-card" style="padding: 10px 12px;">
-                <div class="kpi-label">Media Giornaliera</div>
-                <div class="kpi-val" id="pcarpKpiDailyAvg" style="font-size: 18px; color: #38bdf8;">-- €/giorno</div>
+              <div id="pcarpMap" style="height: 430px; width: 100%; background: #0f172a; position: relative;"></div>
+              <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding: 6px 12px; font-size: 11px; color: #94a3b8; background: rgba(15, 23, 42, 0.75); border-top: 1px solid rgba(255,255,255,0.06); border-radius: 0 0 8px 8px;">
+                <span><b>Legenda Tracciati:</b></span>
+                <span><span style="display:inline-block;width:18px;height:4px;background:#3b82f6;vertical-align:middle;border-radius:2px;"></span> Raccolta Attiva (+ frecce &amp; n° tappa)</span>
+                <span><span style="display:inline-block;width:18px;height:0;border-top:2.5px dashed #f97316;vertical-align:middle;"></span> Transito a Vuoto su Strada</span>
+                <span>🏭 Deposito / Scarico</span>
               </div>
             </div>
+
+            <!-- KPI Box Settimanale PCARP (6 indicatori) -->
+            <div class="kpi-row" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; gap: 8px;">
+              <div class="kpi-card" style="padding: 9px 11px;">
+                <div class="kpi-label">Km Settimanali</div>
+                <div class="kpi-val" id="pcarpKpiKm" style="font-size: 17px;">-- km</div>
+              </div>
+              <div class="kpi-card" style="padding: 9px 11px;">
+                <div class="kpi-label">Costo Settimana</div>
+                <div class="kpi-val green" id="pcarpKpiCost" style="font-size: 17px;">-- €</div>
+              </div>
+              <div class="kpi-card" style="padding: 9px 11px;">
+                <div class="kpi-label">Rifiuti &amp; Volume</div>
+                <div class="kpi-val amber" id="pcarpKpiLoad" style="font-size: 16px;">-- kg</div>
+              </div>
+              <div class="kpi-card" style="padding: 9px 11px;">
+                <div class="kpi-label">Equità Lun–Sab</div>
+                <div class="kpi-val" id="pcarpKpiBalance" style="font-size: 17px; color: #34d399;">-- %</div>
+              </div>
+              <div class="kpi-card" style="padding: 9px 11px;">
+                <div class="kpi-label">Picco Mezzi / Giorno</div>
+                <div class="kpi-val" id="pcarpKpiPeakTrucks" style="font-size: 17px; color: #c084fc;">-- mezzi</div>
+              </div>
+              <div class="kpi-card" style="padding: 9px 11px;">
+                <div class="kpi-label">Media Giornaliera</div>
+                <div class="kpi-val" id="pcarpKpiDailyAvg" style="font-size: 17px; color: #38bdf8;">-- €/g</div>
+              </div>
+            </div>
+
+            <!-- Matrice di Bilanciamento Settimanale Lunedì - Sabato -->
+            <div id="pcarpWeeklyBalanceBox" style="margin-bottom: 14px;"></div>
 
             <!-- Report Mezzi & Giorni PCARP -->
             <h4 style="font-size: 14px; margin-bottom: 10px; color: #34d399;">
-              📋 Pianificazione Mezzi per Giorno & Frazione Differenziata
+              📋 Fogli di Marcia Compattatori per Giorno &amp; Frazione Differenziata
             </h4>
             <div id="pcarpReportList"></div>
           </div>
@@ -5520,13 +5575,19 @@ min Z = ∑_{t=1}^{|T|} ∑_{k=1}^K [ c_f^k · y_k^t + ∑_{e ∈ R} c_e^s · x_
   <script src="i18n.js?v=20261116_1816"></script>
 
   <!-- Script Funzionalità -->
-  <script src="app.js?v=20261213_1700"></script>
+  <script src="app.js?v=20261215_1725"></script>
 
   <!-- Funzioni ausiliarie per il Modal OSM con Gestione Deposito -->
   <script>
     let currentOsmMode = 'place';
+    let currentOsmTargetModel = 'carp';
 
-    function openImportModal() {
+    function openImportModal(targetModel) {
+      if (targetModel === 'pcarp' || (typeof State !== 'undefined' && State.activeTab === 'tab-pcarp')) {
+        currentOsmTargetModel = 'pcarp';
+      } else {
+        currentOsmTargetModel = 'carp';
+      }
       document.getElementById('importModal').style.display = 'flex';
     }
 
@@ -5625,23 +5686,37 @@ min Z = ∑_{t=1}^{|T|} ∑_{k=1}^K [ c_f^k · y_k^t + ∑_{e ∈ R} c_e^s · x_
       const activeRate = (typeof getActiveCarpFractionRate === 'function') ? getActiveCarpFractionRate() : 1.5;
       payload.demand_per_meter = activeRate;
 
+      const isPcarpOsm = (currentOsmTargetModel === 'pcarp') || (typeof State !== 'undefined' && State.activeTab === 'tab-pcarp');
+      const targetEndpoint = isPcarpOsm ? '/api/pcarp/import_osm' : '/api/import_osm';
+
       btn.innerText = '⏳ Download Rete & Calcolo...';
       btn.disabled = true;
       closeImportModal();
-      showToast('Download della rete stradale con posizionamento del deposito in corso (attendere ~10 secondi)...');
+      showToast(isPcarpOsm
+        ? '🌍 Download Comune OpenStreetMap per PCARP + profilazione utenze e bilanciamento settimanale in corso...'
+        : 'Download della rete stradale con posizionamento del deposito in corso (attendere ~10 secondi)...');
 
       try {
-        const res = await fetch('/api/import_osm', {
+        const res = await fetch(targetEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
         const data = await res.json();
         if (data.success) {
-          State.carpConfig = data.config;
-          renderCarpTables();
-          solveCarp();
-          showToast(`Mappa scaricata con successo! Deposito impostato al Nodo 0.`);
+          if (isPcarpOsm) {
+            State.pcarpConfig = data.config;
+            State.pcarpResult = null;
+            renderPcarpTables();
+            drawPcarpCanvas('pcarpCanvas', State.pcarpConfig, null);
+            await solvePcarp(false);
+            showToast(`✅ Comune "${data.config.place_name || ''}" importato nel PCARP con calendario settimanale bilanciato!`);
+          } else {
+            State.carpConfig = data.config;
+            renderCarpTables();
+            solveCarp();
+            showToast(`Mappa scaricata con successo! Deposito impostato al Nodo 0.`);
+          }
         } else {
           showErrorModal('Errore Importazione OpenStreetMap', 'Non è stato possibile scaricare la rete viaria richiesta dai server OpenStreetMap.', data.error || 'Dati non validi');
         }

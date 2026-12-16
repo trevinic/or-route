@@ -1,10 +1,19 @@
 {
-  "name": "Calendario Settimanale Raccolta Differenziata Multi-Periodo",
+  "name": "Calendario Settimanale Raccolta Differenziata Multi-Periodo (Treviso)",
+  "place_name": "Treviso Centro",
+  "depot_node": 0,
   "depot": {
     "id": 0,
     "name": "Cantiere Operativo & Autorimessa Centrale",
-    "lat": 45.667,
-    "lon": 12.245
+    "lat": 45.6652,
+    "lon": 12.2385,
+    "address": "Viale della Serenissima, Treviso"
+  },
+  "depot_info": {
+    "exact_lat": 45.6652,
+    "exact_lon": 12.2385,
+    "address": "Cantiere Operativo & Autorimessa Centrale",
+    "road_corridor_coords": []
   },
   "days": [
     "Lunedì",
@@ -17,157 +26,623 @@
   "fractions_schedule": {
     "Lunedì": {
       "fraction": "Organico / Umido",
-      "color": "#10b981"
+      "short": "Umido",
+      "color": "#10b981",
+      "density_kg_m3": 450.0
     },
     "Martedì": {
       "fraction": "Carta & Cartone",
-      "color": "#38bdf8"
+      "short": "Carta",
+      "color": "#38bdf8",
+      "density_kg_m3": 210.0
     },
     "Mercoledì": {
       "fraction": "Plastica & Metalli",
-      "color": "#fbbf24"
+      "short": "Plastica",
+      "color": "#fbbf24",
+      "density_kg_m3": 115.0
     },
     "Giovedì": {
       "fraction": "Organico / Umido",
-      "color": "#10b981"
+      "short": "Umido",
+      "color": "#10b981",
+      "density_kg_m3": 450.0
     },
     "Venerdì": {
       "fraction": "Secco Indifferenziato",
-      "color": "#a855f7"
+      "short": "Secco",
+      "color": "#a855f7",
+      "density_kg_m3": 250.0
     },
     "Sabato": {
       "fraction": "Vetro & Sfalci",
-      "color": "#06b6d4"
+      "short": "Vetro",
+      "color": "#06b6d4",
+      "density_kg_m3": 580.0
     }
   },
+  "nodes": [
+    {
+      "id": 0,
+      "name": "Cantiere Operativo & Autorimessa Centrale",
+      "lat": 45.6652,
+      "lon": 12.2385
+    },
+    {
+      "id": 1,
+      "name": "Porta Santi Quaranta",
+      "lat": 45.6682,
+      "lon": 12.2412
+    },
+    {
+      "id": 2,
+      "name": "Incrocio Borgo Cavour / Via Canova",
+      "lat": 45.6685,
+      "lon": 12.2452
+    },
+    {
+      "id": 3,
+      "name": "Piazza dei Signori / Calmaggiore",
+      "lat": 45.6662,
+      "lon": 12.2478
+    },
+    {
+      "id": 4,
+      "name": "Piazza Duomo / Via Riccati",
+      "lat": 45.6696,
+      "lon": 12.2498
+    },
+    {
+      "id": 5,
+      "name": "Porta San Tommaso (Quadrante Nord)",
+      "lat": 45.6725,
+      "lon": 12.2535
+    },
+    {
+      "id": 6,
+      "name": "Borgo Mazzini / Viale Burchiellati",
+      "lat": 45.669,
+      "lon": 12.2555
+    },
+    {
+      "id": 7,
+      "name": "Ponte San Martino / Corso del Popolo",
+      "lat": 45.6635,
+      "lon": 12.2472
+    },
+    {
+      "id": 8,
+      "name": "Stazione Centrale / Viale Monte Grappa",
+      "lat": 45.6612,
+      "lon": 12.2428
+    },
+    {
+      "id": 9,
+      "name": "Porta Carlo Alberto / Quartiere Est",
+      "lat": 45.6648,
+      "lon": 12.2552
+    }
+  ],
   "vehicles": [
     {
       "name": "Compattatore_Settimanale_1",
       "capacity_kg": 4000,
+      "volume_m3": 16.0,
       "fixed_cost": 120.0,
       "cost_per_km": 1.4,
-      "description": "Compattatore 2 assi posteriore 4.0t"
+      "max_shift_hours": 6.0,
+      "description": "Compattatore 2 assi posteriore 4.0t / 16m³"
     },
     {
       "name": "Compattatore_Settimanale_2",
       "capacity_kg": 4000,
+      "volume_m3": 16.0,
       "fixed_cost": 120.0,
       "cost_per_km": 1.4,
-      "description": "Compattatore 2 assi posteriore 4.0t"
+      "max_shift_hours": 6.0,
+      "description": "Compattatore 2 assi posteriore 4.0t / 16m³"
     }
   ],
   "streets": [
     {
-      "id": 1,
-      "name": "Via Roma (Tratto Nord)",
-      "lat1": 45.6695,
-      "lon1": 12.248,
-      "lat2": 45.672,
-      "lon2": 12.253,
-      "length_km": 2.2,
-      "demand_kg": 1800,
+      "id": "R0",
+      "name": "Raccordo Cantiere -> Porta Santi Quaranta",
+      "u": 0,
+      "v": 1,
+      "lat1": 45.6652,
+      "lon1": 12.2385,
+      "lat2": 45.6682,
+      "lon2": 12.2412,
+      "length_km": 0.55,
+      "length_m": 550.0,
+      "transit_cost": 5.5,
+      "service_cost": 5.5,
+      "demand_kg": 0,
+      "user_type": "transit",
+      "zone_type": "transit",
+      "freq_per_week": 0,
+      "days": [],
+      "geometry": [
+        [
+          45.6652,
+          12.2385
+        ],
+        [
+          45.6665,
+          12.2396
+        ],
+        [
+          45.6682,
+          12.2412
+        ]
+      ]
+    },
+    {
+      "id": "R1",
+      "name": "Raccordo Cantiere -> Viale Monte Grappa",
+      "u": 0,
+      "v": 8,
+      "lat1": 45.6652,
+      "lon1": 12.2385,
+      "lat2": 45.6612,
+      "lon2": 12.2428,
+      "length_km": 0.65,
+      "length_m": 650.0,
+      "transit_cost": 6.5,
+      "service_cost": 6.5,
+      "demand_kg": 0,
+      "user_type": "transit",
+      "zone_type": "transit",
+      "freq_per_week": 0,
+      "days": [],
+      "geometry": [
+        [
+          45.6652,
+          12.2385
+        ],
+        [
+          45.663,
+          12.2402
+        ],
+        [
+          45.6612,
+          12.2428
+        ]
+      ]
+    },
+    {
+      "id": "S1",
+      "name": "Borgo Cavour (Asse Storico)",
+      "u": 1,
+      "v": 2,
+      "lat1": 45.6682,
+      "lon1": 12.2412,
+      "lat2": 45.6685,
+      "lon2": 12.2452,
+      "length_km": 0.85,
+      "length_m": 850.0,
+      "transit_cost": 8.5,
+      "service_cost": 15.3,
+      "demand_kg": 1450,
+      "user_type": "res_high",
+      "zone_type": "res_high",
+      "freq_per_week": 3,
       "days": [
         "Lunedì",
-        "Giovedì"
-      ]
-    },
-    {
-      "id": 2,
-      "name": "Corso Garibaldi (Zona Negozi)",
-      "lat1": 45.672,
-      "lon1": 12.253,
-      "lat2": 45.668,
-      "lon2": 12.256,
-      "length_km": 2.8,
-      "demand_kg": 2100,
-      "days": [
-        "Lunedì",
-        "Martedì",
-        "Giovedì"
-      ]
-    },
-    {
-      "id": 3,
-      "name": "Via Dante (Quartiere Residenziale)",
-      "lat1": 45.668,
-      "lon1": 12.256,
-      "lat2": 45.6645,
-      "lon2": 12.249,
-      "length_km": 1.9,
-      "demand_kg": 1400,
-      "days": [
-        "Martedì",
-        "Venerdì"
-      ]
-    },
-    {
-      "id": 4,
-      "name": "Viale Europa (Viale Principale)",
-      "lat1": 45.6695,
-      "lon1": 12.248,
-      "lat2": 45.6645,
-      "lon2": 12.249,
-      "length_km": 3.1,
-      "demand_kg": 2400,
-      "days": [
         "Mercoledì",
-        "Sabato"
+        "Venerdì"
+      ],
+      "geometry": [
+        [
+          45.6682,
+          12.2412
+        ],
+        [
+          45.6683,
+          12.2432
+        ],
+        [
+          45.6685,
+          12.2452
+        ]
       ]
     },
     {
-      "id": 5,
-      "name": "Via Verdi (Quartiere Est)",
-      "lat1": 45.672,
-      "lon1": 12.253,
-      "lat2": 45.674,
-      "lon2": 12.26,
-      "length_km": 2.4,
+      "id": "S2",
+      "name": "Via Canova & Calmaggiore (Negozi & Ristorazione)",
+      "u": 2,
+      "v": 3,
+      "lat1": 45.6685,
+      "lon1": 12.2452,
+      "lat2": 45.6662,
+      "lon2": 12.2478,
+      "length_km": 0.95,
+      "length_m": 950.0,
+      "transit_cost": 9.5,
+      "service_cost": 17.1,
+      "demand_kg": 1850,
+      "user_type": "commercial",
+      "zone_type": "commercial",
+      "freq_per_week": 3,
+      "days": [
+        "Lunedì",
+        "Mercoledì",
+        "Venerdì"
+      ],
+      "geometry": [
+        [
+          45.6685,
+          12.2452
+        ],
+        [
+          45.6675,
+          12.2466
+        ],
+        [
+          45.6662,
+          12.2478
+        ]
+      ]
+    },
+    {
+      "id": "S3",
+      "name": "Via Riccati & Quartiere Duomo",
+      "u": 2,
+      "v": 4,
+      "lat1": 45.6685,
+      "lon1": 12.2452,
+      "lat2": 45.6696,
+      "lon2": 12.2498,
+      "length_km": 0.8,
+      "length_m": 800.0,
+      "transit_cost": 8.0,
+      "service_cost": 14.4,
+      "demand_kg": 1350,
+      "user_type": "res_std",
+      "zone_type": "res_std",
+      "freq_per_week": 2,
+      "days": [
+        "Martedì",
+        "Giovedì"
+      ],
+      "geometry": [
+        [
+          45.6685,
+          12.2452
+        ],
+        [
+          45.6691,
+          12.2475
+        ],
+        [
+          45.6696,
+          12.2498
+        ]
+      ]
+    },
+    {
+      "id": "S4",
+      "name": "Via Fra' Giocondo (Quadrante Nord)",
+      "u": 4,
+      "v": 5,
+      "lat1": 45.6696,
+      "lon1": 12.2498,
+      "lat2": 45.6725,
+      "lon2": 12.2535,
+      "length_km": 1.15,
+      "length_m": 1150.0,
+      "transit_cost": 11.5,
+      "service_cost": 20.7,
       "demand_kg": 1600,
-      "days": [
-        "Mercoledì",
-        "Venerdì"
-      ]
-    },
-    {
-      "id": 6,
-      "name": "Via Cavour (Tratto Residenziale)",
-      "lat1": 45.668,
-      "lon1": 12.256,
-      "lat2": 45.663,
-      "lon2": 12.258,
-      "length_km": 2.0,
-      "demand_kg": 1300,
-      "days": [
-        "Martedì",
-        "Giovedì"
-      ]
-    },
-    {
-      "id": 7,
-      "name": "Strada Statale Pontebbana (Raccordo)",
-      "lat1": 45.6645,
-      "lon1": 12.249,
-      "lat2": 45.661,
-      "lon2": 12.243,
-      "length_km": 2.6,
-      "demand_kg": 1900,
+      "user_type": "res_std",
+      "zone_type": "res_std",
+      "freq_per_week": 2,
       "days": [
         "Lunedì",
-        "Venerdì"
+        "Giovedì"
+      ],
+      "geometry": [
+        [
+          45.6696,
+          12.2498
+        ],
+        [
+          45.671,
+          12.2515
+        ],
+        [
+          45.6725,
+          12.2535
+        ]
       ]
     },
     {
-      "id": 8,
-      "name": "Borgo Mazzini (Centro Storico)",
-      "lat1": 45.674,
-      "lon1": 12.26,
-      "lat2": 45.671,
-      "lon2": 12.265,
-      "length_km": 1.8,
+      "id": "S5",
+      "name": "Borgo Mazzini & Viale Burchiellati",
+      "u": 5,
+      "v": 6,
+      "lat1": 45.6725,
+      "lon1": 12.2535,
+      "lat2": 45.669,
+      "lon2": 12.2555,
+      "length_km": 1.05,
+      "length_m": 1050.0,
+      "transit_cost": 10.5,
+      "service_cost": 18.9,
       "demand_kg": 1500,
+      "user_type": "res_high",
+      "zone_type": "res_high",
+      "freq_per_week": 3,
+      "days": [
+        "Martedì",
+        "Giovedì",
+        "Sabato"
+      ],
+      "geometry": [
+        [
+          45.6725,
+          12.2535
+        ],
+        [
+          45.6708,
+          12.2548
+        ],
+        [
+          45.669,
+          12.2555
+        ]
+      ]
+    },
+    {
+      "id": "S6",
+      "name": "Via San Nicolò & Corso del Popolo",
+      "u": 3,
+      "v": 7,
+      "lat1": 45.6662,
+      "lon1": 12.2478,
+      "lat2": 45.6635,
+      "lon2": 12.2472,
+      "length_km": 0.9,
+      "length_m": 900.0,
+      "transit_cost": 9.0,
+      "service_cost": 16.2,
+      "demand_kg": 1950,
+      "user_type": "commercial",
+      "zone_type": "commercial",
+      "freq_per_week": 3,
+      "days": [
+        "Martedì",
+        "Giovedì",
+        "Sabato"
+      ],
+      "geometry": [
+        [
+          45.6662,
+          12.2478
+        ],
+        [
+          45.6648,
+          12.2475
+        ],
+        [
+          45.6635,
+          12.2472
+        ]
+      ]
+    },
+    {
+      "id": "S7",
+      "name": "Via Roma & Piazzale Stazione",
+      "u": 7,
+      "v": 8,
+      "lat1": 45.6635,
+      "lon1": 12.2472,
+      "lat2": 45.6612,
+      "lon2": 12.2428,
+      "length_km": 1.1,
+      "length_m": 1100.0,
+      "transit_cost": 11.0,
+      "service_cost": 19.8,
+      "demand_kg": 1750,
+      "user_type": "commercial",
+      "zone_type": "commercial",
+      "freq_per_week": 3,
+      "days": [
+        "Lunedì",
+        "Mercoledì",
+        "Venerdì"
+      ],
+      "geometry": [
+        [
+          45.6635,
+          12.2472
+        ],
+        [
+          45.6621,
+          12.2452
+        ],
+        [
+          45.6612,
+          12.2428
+        ]
+      ]
+    },
+    {
+      "id": "S8",
+      "name": "Viale Fratelli Cairoli (Circonvallazione Ovest)",
+      "u": 1,
+      "v": 8,
+      "lat1": 45.6682,
+      "lon1": 12.2412,
+      "lat2": 45.6612,
+      "lon2": 12.2428,
+      "length_km": 1.35,
+      "length_m": 1350.0,
+      "transit_cost": 13.5,
+      "service_cost": 24.3,
+      "demand_kg": 1400,
+      "user_type": "res_std",
+      "zone_type": "res_std",
+      "freq_per_week": 2,
+      "days": [
+        "Martedì",
+        "Venerdì"
+      ],
+      "geometry": [
+        [
+          45.6682,
+          12.2412
+        ],
+        [
+          45.665,
+          12.241
+        ],
+        [
+          45.6628,
+          12.2416
+        ],
+        [
+          45.6612,
+          12.2428
+        ]
+      ]
+    },
+    {
+      "id": "S9",
+      "name": "Riviera Santa Margherita & Quartiere Est",
+      "u": 7,
+      "v": 9,
+      "lat1": 45.6635,
+      "lon1": 12.2472,
+      "lat2": 45.6648,
+      "lon2": 12.2552,
+      "length_km": 1.25,
+      "length_m": 1250.0,
+      "transit_cost": 12.5,
+      "service_cost": 22.5,
+      "demand_kg": 1550,
+      "user_type": "res_std",
+      "zone_type": "res_std",
+      "freq_per_week": 2,
       "days": [
         "Mercoledì",
         "Sabato"
+      ],
+      "geometry": [
+        [
+          45.6635,
+          12.2472
+        ],
+        [
+          45.6638,
+          12.2512
+        ],
+        [
+          45.6648,
+          12.2552
+        ]
+      ]
+    },
+    {
+      "id": "S10",
+      "name": "Viale Nino Bixio (Residenziale Est)",
+      "u": 6,
+      "v": 9,
+      "lat1": 45.669,
+      "lon1": 12.2555,
+      "lat2": 45.6648,
+      "lon2": 12.2552,
+      "length_km": 0.95,
+      "length_m": 950.0,
+      "transit_cost": 9.5,
+      "service_cost": 17.1,
+      "demand_kg": 1200,
+      "user_type": "rural",
+      "zone_type": "other",
+      "freq_per_week": 2,
+      "days": [
+        "Mercoledì",
+        "Sabato"
+      ],
+      "geometry": [
+        [
+          45.669,
+          12.2555
+        ],
+        [
+          45.6668,
+          12.2558
+        ],
+        [
+          45.6648,
+          12.2552
+        ]
+      ]
+    },
+    {
+      "id": "T1",
+      "name": "Bretella Piazza Duomo -> Piazza dei Signori",
+      "u": 4,
+      "v": 3,
+      "lat1": 45.6696,
+      "lon1": 12.2498,
+      "lat2": 45.6662,
+      "lon2": 12.2478,
+      "length_km": 0.45,
+      "length_m": 450.0,
+      "transit_cost": 4.5,
+      "service_cost": 4.5,
+      "demand_kg": 0,
+      "user_type": "transit",
+      "zone_type": "transit",
+      "freq_per_week": 0,
+      "days": [],
+      "geometry": [
+        [
+          45.6696,
+          12.2498
+        ],
+        [
+          45.6679,
+          12.2488
+        ],
+        [
+          45.6662,
+          12.2478
+        ]
+      ]
+    },
+    {
+      "id": "T2",
+      "name": "Bretella Piazza Duomo -> Borgo Mazzini",
+      "u": 4,
+      "v": 6,
+      "lat1": 45.6696,
+      "lon1": 12.2498,
+      "lat2": 45.669,
+      "lon2": 12.2555,
+      "length_km": 0.5,
+      "length_m": 500.0,
+      "transit_cost": 5.0,
+      "service_cost": 5.0,
+      "demand_kg": 0,
+      "user_type": "transit",
+      "zone_type": "transit",
+      "freq_per_week": 0,
+      "days": [],
+      "geometry": [
+        [
+          45.6696,
+          12.2498
+        ],
+        [
+          45.6693,
+          12.2528
+        ],
+        [
+          45.669,
+          12.2555
+        ]
       ]
     }
   ]
